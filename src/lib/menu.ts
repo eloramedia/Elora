@@ -1,4 +1,5 @@
 import {
+  Bell,
   Building2,
   ChartPie,
   FileText,
@@ -30,6 +31,7 @@ export interface MenuItem {
 
 export const menu: MenuItem[] = [
   { path: '/', label: 'Dashboard', description: 'This month at a glance', icon: LayoutDashboard, onPhoneBar: true },
+  { path: '/notifications', label: 'Notifications', description: 'Your alerts and their settings', icon: Bell },
   { path: '/entries', label: 'Entries', description: 'Log or look up anything', icon: ReceiptText, onPhoneBar: true },
   { path: '/reports', label: 'Reports', description: 'Filters, charts and PDF', icon: ChartPie, onPhoneBar: true },
   {
