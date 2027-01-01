@@ -3,6 +3,7 @@ import { CirclePlay, Plus, Repeat, Users } from 'lucide-react'
 import { lazy, Suspense } from 'react'
 import { Link } from 'react-router-dom'
 import type { TrendMonth } from '../components/TrendChart.tsx'
+import Guide from '../components/Guide.tsx'
 import EntryLine from '../components/EntryLine.tsx'
 import Section from '../components/Section.tsx'
 import { Empty, IconBadge, Loading, PageHeader, Stat } from '../components/ui.tsx'
@@ -133,6 +134,7 @@ export default function Dashboard() {
   return (
     <>
       {header}
+      <Guide onDashboard />
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-5 lg:gap-3.5">
         <Stat
           tint="red"

@@ -2,6 +2,7 @@ import {
   ChartPie,
   FileText,
   LayoutDashboard,
+  ListChecks,
   ReceiptText,
   Shield,
   Smartphone,
@@ -66,6 +67,7 @@ export const menu: MenuItem[] = [
     icon: User,
     hiddenOnComputer: true,
   },
+  { path: '/get-started', label: 'Get started', description: 'The first steps, in order', icon: ListChecks },
   { path: '/install', label: 'Install app', description: 'Put it on your phone or computer', icon: Smartphone },
 ]
 

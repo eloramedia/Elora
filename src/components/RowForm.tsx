@@ -5,8 +5,8 @@ import { showChoice, today } from '../lib/format.ts'
 import { personName, useLookups, type Lookups } from '../lib/lookups.tsx'
 import { openReceipt, RECEIPT_ACCEPT, receiptProblem, removeReceipt, uploadReceipt } from '../lib/receipts.ts'
 import { friendlyError, supabase } from '../lib/supabase.ts'
-import { choiceIcons, findTable, type EntryTable, type Field as FieldInfo } from '../lib/tables.ts'
-import type { Row } from '../lib/types.ts'
+import { canAdd, choiceIcons, findTable, type EntryTable, type Field as FieldInfo } from '../lib/tables.ts'
+import type { Role, Row } from '../lib/types.ts'
 import {
   Button,
   Choices,
@@ -35,9 +35,11 @@ const emptyChoice: Record<string, string> = {
   video: 'No video record',
 }
 
-const addFirst: Record<string, string> = {
-  event: 'There are no events yet. Add one under Entries first.',
-  video: 'There are no video records yet. Add one under Entries first.',
+/** Where the choices of a dropdown come from, so that a missing one can be added on the spot. */
+const sourceOf: Partial<Record<FieldInfo['kind'], { table: string; nameField: string; many: string }>> = {
+  client: { table: 'clients', nameField: 'name', many: 'clients' },
+  event: { table: 'events', nameField: 'title', many: 'events' },
+  video: { table: 'records', nameField: 'title', many: 'video records' },
 }
 
 function optionsFor(field: FieldInfo, saved: string, lookups: Lookups): SelectOption[] {
@@ -93,11 +95,20 @@ const isShown = (field: FieldInfo, values: Values) =>
 
 const isNumber = (field: FieldInfo) => ['money', 'decimal', 'count'].includes(field.kind)
 
-function problemWith(field: FieldInfo, value: string, lookups: Lookups): string | null {
+/** What to do when a dropdown has nothing to pick yet. */
+function whenEmpty(field: FieldInfo, role: Role): string {
+  const source = sourceOf[field.kind]!
+  const table = findTable(source.table)!
+  return canAdd(table, role)
+    ? `No ${source.many} yet. Open the list and pick “Add new ${table.one}”.`
+    : `No ${source.many} yet. Ask an admin to add one.`
+}
+
+function problemWith(field: FieldInfo, value: string, lookups: Lookups, role: Role): string | null {
   const text = value.trim()
   if (!text || text === '.') {
     if (!field.required) return null
-    if (field.kind in addFirst && optionsFor(field, '', lookups).length === 0) return addFirst[field.kind]
+    if (field.kind in sourceOf && optionsFor(field, '', lookups).length === 0) return whenEmpty(field, role)
     return `Enter the ${field.label.toLowerCase()}.`
   }
   if (field.kind === 'date' && !/^(19|20)\d\d-/.test(text)) return 'Check the year.'
@@ -216,9 +227,10 @@ interface RowFormProps {
 }
 
 export default function RowForm({ table, row, given, onClose, onSaved }: RowFormProps) {
-  const { user, settings } = useAuth()
+  const { user, profile, settings } = useAuth()
   const lookups = useLookups()
   const userId = user!.id
+  const role = profile!.role
   const [first] = useState(() => startValues(table, row, lookups, userId, given))
   // A new entry keeps one id, so pressing Add again after a lost connection cannot save it twice.
   const [id] = useState(() => row?.id ?? crypto.randomUUID())
@@ -227,6 +239,8 @@ export default function RowForm({ table, row, given, onClose, onSaved }: RowForm
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [failure, setFailure] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // Something missing from a dropdown, being added on top of this form.
+  const [missing, setMissing] = useState<{ field: FieldInfo; table: EntryTable; given: Values } | null>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
 
   const fields = table.fields.filter((field) => isShown(field, values))
@@ -256,10 +270,20 @@ export default function RowForm({ table, row, given, onClose, onSaved }: RowForm
     }
   }
 
+  async function pickNew(field: FieldInfo, added: Row) {
+    setMissing(null)
+    change(field, added.id)
+    try {
+      await lookups.refresh()
+    } catch {
+      setFailure('It was added, but its name could not load. Check your internet. You can still save this form.')
+    }
+  }
+
   async function save() {
     if (busy) return
     const found = fields.flatMap((field) => {
-      const problem = problemWith(field, values[field.name], lookups)
+      const problem = problemWith(field, values[field.name], lookups, role)
       return problem ? [[field.name, problem]] : []
     })
     setErrors(Object.fromEntries(found))
@@ -342,42 +366,70 @@ export default function RowForm({ table, row, given, onClose, onSaved }: RowForm
       if (sideBySide.includes(field.name)) control = <Choices value={value} onChange={onChange} options={options} />
       else {
         const all = field.required ? options : [{ value: '', label: emptyChoice[field.kind] }, ...options]
-        control = <Select value={value} onChange={onChange} options={all} />
+        const source = sourceOf[field.kind]
+        const from = source && findTable(source.table)!
+        if (source && options.length === 0 && !wrap.error) wrap.hint = whenEmpty(field, role)
+        control = (
+          <Select
+            value={value}
+            onChange={onChange}
+            options={all}
+            addNew={
+              source && from && canAdd(from, role)
+                ? {
+                    label: `Add new ${from.one}`,
+                    onPick: (searched) => setMissing({ field, table: from, given: { [source.nameField]: searched } }),
+                  }
+                : undefined
+            }
+          />
+        )
       }
     }
     return <Field {...wrap}>{control}</Field>
   }
 
   return (
-    <Modal
-      title={`${row ? 'Edit' : 'Add'} ${table.one}`}
-      onClose={onClose}
-      onSubmit={save}
-      dirty={dirty}
-      locked={busy}
-      footer={(close) => (
-        <>
-          <Button variant="secondary" disabled={busy} onClick={close} className="flex-1">
-            Cancel
-          </Button>
-          <Button type="submit" busy={busy} className="flex-2 whitespace-nowrap">
-            {row ? 'Save changes' : 'Add'}
-          </Button>
-        </>
-      )}
-    >
-      <div ref={bodyRef} className="grid grid-cols-2 gap-x-4 gap-y-5">
-        {fields.map((field) => (
-          <div key={field.name} className={field.kind === 'count' ? 'min-w-0' : 'col-span-2 min-w-0'}>
-            {input(field)}
-          </div>
-        ))}
-        {failure && (
-          <div data-failure className="col-span-2">
-            <ErrorBox>{failure}</ErrorBox>
-          </div>
+    <>
+      <Modal
+        title={`${row ? 'Edit' : 'Add'} ${table.one}`}
+        onClose={onClose}
+        onSubmit={save}
+        dirty={dirty}
+        locked={busy}
+        footer={(close) => (
+          <>
+            <Button variant="secondary" disabled={busy} onClick={close} className="flex-1">
+              Cancel
+            </Button>
+            <Button type="submit" busy={busy} className="flex-2 whitespace-nowrap">
+              {row ? 'Save changes' : 'Add'}
+            </Button>
+          </>
         )}
-      </div>
-    </Modal>
+      >
+        <div ref={bodyRef} className="grid grid-cols-2 gap-x-4 gap-y-5">
+          {fields.map((field) => (
+            <div key={field.name} className={field.kind === 'count' ? 'min-w-0' : 'col-span-2 min-w-0'}>
+              {input(field)}
+            </div>
+          ))}
+          {failure && (
+            <div data-failure className="col-span-2">
+              <ErrorBox>{failure}</ErrorBox>
+            </div>
+          )}
+        </div>
+      </Modal>
+      {missing && (
+        <RowForm
+          table={missing.table}
+          row={null}
+          given={missing.given}
+          onClose={() => setMissing(null)}
+          onSaved={(added) => void pickNew(missing.field, added)}
+        />
+      )}
+    </>
   )
 }

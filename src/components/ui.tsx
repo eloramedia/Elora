@@ -1,13 +1,14 @@
 import {
   AlertCircle,
   CalendarDays,
+  Check,
   CheckCircle2,
   ChevronDown,
-  Check,
   Eye,
   EyeOff,
   Inbox,
   LoaderCircle,
+  Plus,
   Search,
   X,
 } from 'lucide-react'
@@ -441,13 +442,16 @@ interface SelectProps {
   options: SelectOption[]
   placeholder?: string
   disabled?: boolean
+  /** A last line that is always there, for adding something the list does not have yet. */
+  addNew?: { label: string; onPick: (searched: string) => void }
 }
 
+const ADD_NEW = '+new'
 const SEARCH_ABOVE = 10
 const LIST_MAX_HEIGHT = 320
 const LIST_GAP = 8
 
-export function Select({ value, onChange, options, placeholder = 'Choose', disabled }: SelectProps) {
+export function Select({ value, onChange, options, placeholder = 'Choose', disabled, addNew }: SelectProps) {
   const field = useContext(FieldContext)
   const listId = useId()
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -460,7 +464,10 @@ export function Select({ value, onChange, options, placeholder = 'Choose', disab
 
   const searchable = options.length > SEARCH_ABOVE
   const wanted = query.trim().toLowerCase()
-  const shown = wanted ? options.filter((option) => option.label.toLowerCase().includes(wanted)) : options
+  const found = wanted ? options.filter((option) => option.label.toLowerCase().includes(wanted)) : options
+  const shown = addNew
+    ? [...found, { value: ADD_NEW, label: addNew.label, icon: <Plus aria-hidden className="size-5 shrink-0" /> }]
+    : found
   const chosen = options.find((option) => option.value === value)
   const activeId = open && shown[active] ? `${listId}-${active}` : undefined
 
@@ -482,6 +489,11 @@ export function Select({ value, onChange, options, placeholder = 'Choose', disab
 
   function pick(option: SelectOption | undefined) {
     if (!option) return
+    if (addNew && option.value === ADD_NEW) {
+      closeList()
+      addNew.onPick(query.trim())
+      return
+    }
     if (option.value !== value) onChange(option.value)
     closeList()
   }
@@ -636,6 +648,9 @@ export function Select({ value, onChange, options, placeholder = 'Choose', disab
                   'flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 font-medium',
                   index === active && 'bg-blue-100 dark:bg-blue-900',
                   option.value === value && 'font-bold',
+                  // Stays in view however long the list is.
+                  option.value === ADD_NEW && 'sticky -bottom-2 font-bold text-blue-700 dark:text-blue-300',
+                  option.value === ADD_NEW && index !== active && 'bg-white dark:bg-blue-950',
                 )}
               >
                 {option.icon}

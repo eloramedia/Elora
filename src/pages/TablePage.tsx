@@ -66,6 +66,8 @@ function EntryList({ table, profile }: { table: EntryTable; profile: Profile }) 
   const { refresh } = lookups
   const { state } = useLocation()
   const navigate = useNavigate()
+  // Closing the form clears the page's state, so this is remembered from the start.
+  const [fromGuide] = useState(() => (state as { guide?: boolean } | null)?.guide === true)
   const [rows, setRows] = useState<Row[] | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
@@ -302,6 +304,15 @@ function EntryList({ table, profile }: { table: EntryTable; profile: Profile }) 
       </div>
 
       {notice && <Notice>{notice}</Notice>}
+      {notice && fromGuide && (
+        <Link
+          to="/get-started"
+          className="inline-flex min-h-11 items-center gap-1 font-bold text-blue-700 underline underline-offset-4 dark:text-blue-300"
+        >
+          Go to the next step
+          <ChevronRight aria-hidden className="size-5" />
+        </Link>
+      )}
       {problem && <ErrorBox>{problem}</ErrorBox>}
       {loadError && (
         <div className="space-y-4">

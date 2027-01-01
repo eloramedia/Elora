@@ -15,6 +15,7 @@ import Dashboard from './pages/Dashboard.tsx'
 import Entries from './pages/Entries.tsx'
 import EventDetail from './pages/EventDetail.tsx'
 import ImportCsv from './pages/ImportCsv.tsx'
+import GetStarted from './pages/GetStarted.tsx'
 import Install from './pages/Install.tsx'
 import Login from './pages/Login.tsx'
 import More from './pages/More.tsx'
@@ -79,6 +80,7 @@ function Pages() {
         <Route index element={<Dashboard />} />
         <Route path="/entries" element={<Entries />} />
         <Route path="/entries/:table" element={<TablePage />} />
+        <Route path="/get-started" element={<GetStarted />} />
         <Route path="/reports" element={<Reports />} />
         <Route
           path="/create-report"
