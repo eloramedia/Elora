@@ -10,6 +10,7 @@ interface Sources {
   expenses: Row[]
   purchases: Row[]
   logistics: Row[]
+  client_payments: Row[]
   assignments: Row[]
   subscriptions: Row[]
   events: Row[]

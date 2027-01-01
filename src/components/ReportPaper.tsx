@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
+import ReportCharts from './ReportCharts.tsx'
 import { madeOn, staysOnOneLine, type Cell, type Report, type ReportTable } from '../lib/reportData.ts'
 
 const tones = { good: 'font-bold text-emerald-700', bad: 'font-bold text-brand-700' }
@@ -43,6 +44,7 @@ export function ReportPaper({ report, withTables = true }: { report: Report; wit
           ))}
         </dl>
         {report.notes?.trim() && <p className="text-sm break-words whitespace-pre-wrap">{report.notes.trim()}</p>}
+        <ReportCharts charts={report.charts} points={report.points} paper />
         {withTables &&
           report.tables.map((table) => (
             <section key={table.title} className={table.rows.length <= 12 ? 'break-inside-avoid' : undefined}>

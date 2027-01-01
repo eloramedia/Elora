@@ -15,7 +15,15 @@ import { weeklyReport } from '../lib/reportData.ts'
 import { friendlyError, supabase } from '../lib/supabase.ts'
 import type { TeamMember } from '../lib/types.ts'
 
-const SOURCES = ['expenses', 'purchases', 'logistics', 'assignments', 'subscriptions', 'event_profit'] as const
+const SOURCES = [
+  'expenses',
+  'purchases',
+  'logistics',
+  'assignments',
+  'client_payments',
+  'subscriptions',
+  'event_profit',
+] as const
 
 interface Recipients {
   team: TeamMember[]

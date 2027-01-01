@@ -75,10 +75,11 @@ function optionsFor(field: FieldInfo, saved: string, lookups: Lookups): SelectOp
   }
 }
 
-function startValues(table: EntryTable, row: Row | null, lookups: Lookups, userId: string): Values {
+function startValues(table: EntryTable, row: Row | null, lookups: Lookups, userId: string, given: Values = {}): Values {
   return Object.fromEntries(
     table.fields.map((field) => {
       if (row) return [field.name, String(row[field.name] ?? '')]
+      if (given[field.name]) return [field.name, given[field.name]]
       if (field.start === 'me') return [field.name, userId]
       if (!field.required) return [field.name, '']
       if (field.kind === 'date') return [field.name, today()]
@@ -101,6 +102,7 @@ function problemWith(field: FieldInfo, value: string, lookups: Lookups): string 
   }
   if (field.kind === 'date' && !/^(19|20)\d\d-/.test(text)) return 'Check the year.'
   if (field.kind === 'url' && !/^https?:\/\/\S+$/i.test(text)) return 'Start the link with http:// or https://'
+  if (isNumber(field) && field.min !== undefined && Number(text) < field.min) return 'Enter an amount above 0.'
   if (isNumber(field) && field.max !== undefined && Number(text) > field.max) return 'This number is too large.'
   return null
 }
@@ -207,15 +209,17 @@ interface RowFormProps {
   table: EntryTable
   /** The entry being changed, or null for a new one. */
   row: Row | null
+  /** What a new entry already knows, such as the event it was opened from. */
+  given?: Record<string, string>
   onClose: () => void
   onSaved: (row: Row) => void
 }
 
-export default function RowForm({ table, row, onClose, onSaved }: RowFormProps) {
+export default function RowForm({ table, row, given, onClose, onSaved }: RowFormProps) {
   const { user, settings } = useAuth()
   const lookups = useLookups()
   const userId = user!.id
-  const [first] = useState(() => startValues(table, row, lookups, userId))
+  const [first] = useState(() => startValues(table, row, lookups, userId, given))
   // A new entry keeps one id, so pressing Add again after a lost connection cannot save it twice.
   const [id] = useState(() => row?.id ?? crypto.randomUUID())
   const [values, setValues] = useState(first)

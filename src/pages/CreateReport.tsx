@@ -1,6 +1,7 @@
 import { format, parseISO } from 'date-fns'
 import { Building2, CalendarDays, Clapperboard, Users, type LucideIcon } from 'lucide-react'
 import { useId, useState } from 'react'
+import { Link } from 'react-router-dom'
 import PeriodFields, { isBackwards, MonthField, monthOf } from '../components/PeriodFields.tsx'
 import ReportButtons from '../components/ReportButtons.tsx'
 import { PrintedReport, ReportPaper } from '../components/ReportPaper.tsx'
@@ -17,6 +18,7 @@ const SOURCES = [
   'expenses',
   'purchases',
   'logistics',
+  'client_payments',
   'assignments',
   'subscriptions',
   'events',
@@ -110,6 +112,17 @@ export default function CreateReport() {
     <>
       <div className="space-y-6 print:hidden">
         {header}
+        {profile.role === 'admin' && (
+          <p>
+            Want to filter by category, event or person?{' '}
+            <Link
+              to="/reports"
+              className="inline-flex min-h-11 items-center font-bold text-blue-700 underline underline-offset-4 dark:text-blue-300"
+            >
+              Open filtered reports
+            </Link>
+          </p>
+        )}
         <div role="radiogroup" aria-label="Report" className="grid gap-2.5 sm:grid-cols-2 lg:gap-3.5">
           {kinds.map(({ kind: value, title: name, help, icon: Icon }) => (
             <label

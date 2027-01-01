@@ -29,7 +29,7 @@ export interface MenuItem {
 export const menu: MenuItem[] = [
   { path: '/', label: 'Dashboard', description: 'This month at a glance', icon: LayoutDashboard, onPhoneBar: true },
   { path: '/entries', label: 'Entries', description: 'Log or look up anything', icon: ReceiptText, onPhoneBar: true },
-  { path: '/reports', label: 'Reports', description: 'Spending, jobs and videos', icon: ChartPie, onPhoneBar: true },
+  { path: '/reports', label: 'Reports', description: 'Filters, charts and PDF', icon: ChartPie, onPhoneBar: true },
   {
     path: '/create-report',
     label: 'Create report',

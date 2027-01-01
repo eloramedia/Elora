@@ -92,23 +92,39 @@ Deno.serve(async (req) => {
     const appUrl = setting('APP_URLS').split(',')[0].trim()
     const user = setting('SMTP_USER')
     const password = setting('SMTP_PASSWORD')
-    const [expenses, purchases, logistics, assignments, subscriptions, event_profit, settings, regular, bold, logo] =
-      await Promise.all([
-        loadAll('expenses'),
-        loadAll('purchases'),
-        loadAll('logistics'),
-        loadAll('assignments'),
-        loadAll('subscriptions'),
-        loadAll<EventProfit>('event_profit', 'event_id'),
-        loadAll<Settings>('settings'),
-        asBase64(`${appUrl}/fonts/report-Regular.ttf`),
-        asBase64(`${appUrl}/fonts/report-Bold.ttf`),
-        asBase64(`${appUrl}/logo.jpg`),
-      ])
-    const report = weeklyReport({ expenses, purchases, logistics, assignments, subscriptions, event_profit }, now, {
-      settings: settings[0] ?? null,
-      nameOf: () => undefined,
-    })
+    const [
+      expenses,
+      purchases,
+      logistics,
+      assignments,
+      client_payments,
+      subscriptions,
+      event_profit,
+      settings,
+      regular,
+      bold,
+      logo,
+    ] = await Promise.all([
+      loadAll('expenses'),
+      loadAll('purchases'),
+      loadAll('logistics'),
+      loadAll('assignments'),
+      loadAll('client_payments'),
+      loadAll('subscriptions'),
+      loadAll<EventProfit>('event_profit', 'event_id'),
+      loadAll<Settings>('settings'),
+      asBase64(`${appUrl}/fonts/report-Regular.ttf`),
+      asBase64(`${appUrl}/fonts/report-Bold.ttf`),
+      asBase64(`${appUrl}/logo.jpg`),
+    ])
+    const report = weeklyReport(
+      { expenses, purchases, logistics, assignments, client_payments, subscriptions, event_profit },
+      now,
+      {
+        settings: settings[0] ?? null,
+        nameOf: () => undefined,
+      },
+    )
     const filename = pdfName(report)
     const content = new Uint8Array(makePdf(report, { regular, bold, logo }).output('arraybuffer'))
 

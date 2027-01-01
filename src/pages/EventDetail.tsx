@@ -1,21 +1,22 @@
-import { CalendarX } from 'lucide-react'
+import { Banknote, CalendarX, Plus } from 'lucide-react'
 import { useState, type ComponentProps } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import BackLink from '../components/BackLink.tsx'
 import CellValue from '../components/CellValue.tsx'
 import EntryLine from '../components/EntryLine.tsx'
 import Message from '../components/Message.tsx'
+import RowForm from '../components/RowForm.tsx'
 import ReportButtons from '../components/ReportButtons.tsx'
 import { PrintedReport } from '../components/ReportPaper.tsx'
 import Section from '../components/Section.tsx'
-import { ErrorBox, PageHeader, Stat, StatusLabel, Table } from '../components/ui.tsx'
+import { Button, ErrorBox, Notice, PageHeader, Stat, StatusLabel, Table } from '../components/ui.tsx'
 import Waiting from '../components/Waiting.tsx'
 import { useAuth } from '../lib/auth.tsx'
-import { payTotal, sumOf, totalCosts, unpaidJobs } from '../lib/calc.ts'
+import { feeStatus, payTotal, sumOf, totalCosts, unpaidJobs } from '../lib/calc.ts'
 import { useBooks } from '../lib/data.ts'
 import { showChoice, showCount, showDate, showDay, showMoney } from '../lib/format.ts'
 import { eventReport } from '../lib/reportData.ts'
-import { choiceIcons, fieldOf, findTable, type EntryTable } from '../lib/tables.ts'
+import { canAdd, choiceIcons, fieldOf, findTable, type EntryTable } from '../lib/tables.ts'
 import type { Row } from '../lib/types.ts'
 
 const SOURCES = [
@@ -24,6 +25,7 @@ const SOURCES = [
   'expenses',
   'purchases',
   'logistics',
+  'client_payments',
   'records',
   'video_metrics',
   'event_profit',
@@ -35,6 +37,8 @@ export default function EventDetail() {
   const { id } = useParams()
   const { profile, settings } = useAuth()
   const { data, error, retry } = useBooks(SOURCES)
+  const [adding, setAdding] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const back = <BackLink to="/entries/events" label="Events" />
 
@@ -57,6 +61,9 @@ export default function EventDetail() {
     rows.filter((row) => row.event_id === id).sort((a, b) => String(b[date] ?? '').localeCompare(String(a[date] ?? '')))
   const jobs = mine(data.assignments, 'date_done')
   const videos = mine(data.records, 'delivery_date')
+  const payments = mine(data.client_payments, 'paid_on')
+  const fee = feeStatus(event.id, event.fee_charged, payments)
+  const paymentTable = findTable('client_payments')!
   const title = String(event.title)
   const report = eventReport(
     data,
@@ -131,10 +138,19 @@ export default function EventDetail() {
         <ReportButtons report={report} />
         {problem && <ErrorBox>{problem}</ErrorBox>}
         <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-3.5">
-          <Stat title="Fee charged" value={money(Number(event.fee_charged))} className={member ? 'col-span-2' : ''} />
+          <Stat
+            title="Fee charged"
+            value={money(fee.fee)}
+            hint={
+              member
+                ? undefined
+                : `${money(fee.received)} received, ${fee.extra > 0 ? `${money(fee.extra)} too much` : `${money(fee.owed)} still owed`}`
+            }
+            className={member ? 'col-span-2' : 'max-lg:col-span-2'}
+          />
           {!member && (
             <>
-              <Stat title="Total costs" value={money(totalCosts(profit))} />
+              <Stat title="Total costs" value={money(totalCosts(profit))} className="max-lg:col-span-2" />
               <Stat
                 tint="red"
                 title="Team pay"
@@ -143,8 +159,8 @@ export default function EventDetail() {
                 className="col-span-2 lg:col-span-1"
               />
               <Stat
-                tint="blue"
-                title="Profit"
+                tint={profit.profit < 0 ? 'red' : 'blue'}
+                title={profit.profit < 0 ? 'Loss' : 'Profit'}
                 value={money(profit.profit)}
                 hint="Fee minus all linked costs"
                 className="order-first col-span-2 lg:order-none lg:col-span-1"
@@ -153,6 +169,57 @@ export default function EventDetail() {
           )}
         </div>
 
+        {!member && (
+          <Section
+            title="Client payments"
+            aside={fee.extra > 0 ? `${money(fee.extra)} too much` : `${money(fee.owed)} still owed`}
+          >
+            {payments.length === 0 ? (
+              <p className="text-muted dark:text-blue-200">No payments yet.</p>
+            ) : (
+              <ul className="divide-y divide-blue-100 dark:divide-blue-900">
+                {payments.map((payment) => (
+                  <li key={payment.id} className="py-3.5">
+                    <EntryLine
+                      badge={<Banknote />}
+                      tint="blue"
+                      title={showDate(String(payment.paid_on))}
+                      line={payment.notes}
+                      amount={money(Number(payment.amount))}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+            {notice && (
+              <div className="mt-4">
+                <Notice>{notice}</Notice>
+              </div>
+            )}
+            {canAdd(paymentTable, profile.role) && (
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+                <Button
+                  variant="soft"
+                  icon={<Plus aria-hidden className="size-5" />}
+                  onClick={() => {
+                    setNotice(null)
+                    setAdding(true)
+                  }}
+                >
+                  Add payment
+                </Button>
+                {payments.length > 0 && (
+                  <Link
+                    to="/entries/client_payments"
+                    className="inline-flex min-h-11 items-center font-bold text-blue-700 underline underline-offset-4 dark:text-blue-300"
+                  >
+                    Change or delete a payment
+                  </Link>
+                )}
+              </div>
+            )}
+          </Section>
+        )}
         {linked(
           findTable('assignments')!,
           'Who worked on it',
@@ -308,6 +375,19 @@ export default function EventDetail() {
           )}
         </Section>
       </div>
+      {adding && (
+        <RowForm
+          table={paymentTable}
+          row={null}
+          given={{ event_id: event.id }}
+          onClose={() => setAdding(false)}
+          onSaved={() => {
+            setAdding(false)
+            setNotice('Payment added.')
+            retry()
+          }}
+        />
+      )}
       <PrintedReport report={report} />
     </>
   )

@@ -29,6 +29,7 @@ import { friendlyError, supabase } from '../lib/supabase.ts'
 import {
   canAdd,
   canChange,
+  canSee,
   choiceIcons,
   fieldOf,
   findTable,
@@ -45,7 +46,7 @@ export default function TablePage() {
   const { table: name } = useParams()
   const { profile } = useAuth()
   const table = findTable(name)
-  if (!table || !profile) return <NotFound />
+  if (!table || !profile || !canSee(table, profile.role)) return <NotFound />
   // A new key starts every list fresh, without the last list's search or month.
   return <EntryList key={table.name} table={table} profile={profile} />
 }

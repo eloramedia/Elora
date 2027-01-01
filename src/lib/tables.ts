@@ -1,5 +1,6 @@
 import {
   BedDouble,
+  Banknote,
   Building2,
   Bus,
   CalendarDays,
@@ -33,6 +34,8 @@ export interface Field {
   choices?: readonly string[]
   /** What a new entry starts with. Required dates start as today, required dropdowns on their first choice. */
   start?: string | 'me'
+  /** The smallest number allowed, when 0 is not. */
+  min?: number
   /** The largest number the database can hold in this column. */
   max?: number
   /** Added after the number in lists. */
@@ -65,6 +68,8 @@ export interface EntryTable {
   /** managed: admin and finance. own: members and, for `work`, finance change only what they added. */
   rule: 'managed' | 'money' | 'work'
   deleteNote?: string
+  /** Roles that never see this list. */
+  hiddenFrom?: Role[]
 }
 
 const MONEY_MAX = 999_999_999_999.99
@@ -128,6 +133,27 @@ export const tables: EntryTable[] = [
     phone: { title: 'title', lines: ['event_date', 'location'], amount: 'fee_charged' },
     rule: 'managed',
     deleteNote: 'Its costs and videos stay but will no longer be linked to it.',
+  },
+  {
+    name: 'client_payments',
+    title: 'Client payments',
+    one: 'client payment',
+    description: 'Money clients have paid you for an event',
+    icon: Banknote,
+    tint: 'blue',
+    fields: [
+      { ...event, required: true, sayOptional: false },
+      { ...money('amount', 'Amount received'), min: 0.01 },
+      { name: 'paid_on', label: 'Date received', kind: 'date', required: true },
+      notes,
+    ],
+    columns: ['paid_on', 'event_id', 'amount', 'notes'],
+    date: 'paid_on',
+    byMonth: true,
+    total: { field: 'amount', label: 'Received this month' },
+    phone: { title: 'event_id', lines: ['paid_on', 'notes'], amount: 'amount' },
+    rule: 'managed',
+    hiddenFrom: ['member'],
   },
   {
     name: 'assignments',
@@ -346,6 +372,8 @@ export const choiceIcons: Record<string, LucideIcon> = {
 
 /** Lists whose names appear in dropdowns on other lists. */
 export const namedTables = ['events', 'clients', 'records']
+
+export const canSee = (table: EntryTable, role: Role) => !table.hiddenFrom?.includes(role)
 
 // These two only decide which buttons show. The database enforces the same rules itself.
 export function canAdd(table: EntryTable, role: Role): boolean {

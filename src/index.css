@@ -84,6 +84,7 @@
     --chart-grid: #e1e8f7;
     --chart-surface: #ffffff;
     --chart-text: #55638a;
+    --chart-ink: #0b1b42;
   }
   .dark {
     --chart-income: #5b9bff;
@@ -91,6 +92,19 @@
     --chart-grid: #0c2a63;
     --chart-surface: #07173a;
     --chart-text: #bccffe;
+    --chart-ink: #ffffff;
+  }
+  /* Report paper stays white when the app is dark. */
+  .report-paper {
+    --chart-income: #1f55e0;
+    --chart-spending: #d9121a;
+    --chart-grid: #e1e8f7;
+    --chart-text: #55638a;
+    --chart-ink: #0b1b42;
+  }
+  /* Netlify puts its own toolbar over private previews. Our security rules block it, which left a grey bar. */
+  [data-netlify-deploy-id] {
+    display: none !important;
   }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-blue-600 dark:outline-blue-400;

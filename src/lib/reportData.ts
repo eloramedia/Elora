@@ -4,6 +4,7 @@
 import { format } from 'date-fns'
 import {
   activePlans,
+  feeStatus,
   isWithin,
   lastWeek,
   monthlyCost,
@@ -23,6 +24,17 @@ import {
   type SpendingRows,
 } from './calc.ts'
 import { MISSING, showChoice, showCount, showDate, showMoney } from './format.ts'
+import {
+  barChart,
+  compareOverTime,
+  groupTotals,
+  periodBefore,
+  profitChart,
+  share,
+  timeChart,
+  type Bar,
+  type Chart,
+} from './reportCharts.ts'
 import type { Row, Settings } from './types.ts'
 
 export type Cell = string | { text: string; tone: 'good' | 'bad' }
@@ -47,6 +59,9 @@ export interface Report {
   madeBy?: string
   boxes: { label: string; value: string }[]
   notes?: string
+  /** What the numbers say, in short sentences. */
+  points?: string[]
+  charts?: Chart[]
   tables: ReportTable[]
 }
 
@@ -78,6 +93,120 @@ function helpers({ settings, nameOf }: ReportContext) {
     profit: (amount: number): Cell => ({ text: money(amount), tone: amount < 0 ? 'bad' : 'good' }),
     name: (kind: Parameters<typeof nameOf>[0], id: unknown) => (id ? (nameOf(kind, String(id)) ?? MISSING) : MISSING),
   }
+}
+
+/* ---------- Charts used by more than one report ---------- */
+
+const byKey = (key: (item: Spend) => string, label: (key: string) => string, show: (amount: number) => string) => ({
+  key,
+  label,
+  show,
+  amount: (item: Spend) => item.amount,
+})
+
+function spendingGroups(list: Spend[], context: ReportContext) {
+  const { money, name } = helpers(context)
+  return {
+    categories: groupTotals(
+      list,
+      byKey((item) => item.category, showChoice, money),
+    ),
+    events: groupTotals(
+      list,
+      byKey(
+        (item) => item.eventId ?? '',
+        (id) => (id ? name('event', id) : 'No event'),
+        money,
+      ),
+    ),
+  }
+}
+
+const spendingOverTime = (list: Spend[], period: Period, money: (amount: number) => string) =>
+  timeChart(
+    'Spending over time',
+    'spending',
+    list,
+    period,
+    (item) => item.date,
+    (item) => item.amount,
+    money,
+  )
+
+function payGroups(jobs: Row[], context: ReportContext) {
+  const { money, name } = helpers(context)
+  const pay = (rows: Row[], field: string, label: (key: string) => string) =>
+    groupTotals(rows, { key: (job) => String(job[field] ?? ''), label, amount: (job) => job.pay_amount, show: money })
+  return {
+    people: pay(jobs, 'team_member_id', (id) => name('person', id)),
+    owed: pay(unpaidJobs(jobs), 'team_member_id', (id) => name('person', id)),
+    roles: pay(jobs, 'job_role', showChoice),
+  }
+}
+
+function payCharts(jobs: Row[], period: Period, context: ReportContext): Chart[] {
+  const { money } = helpers(context)
+  const { people, owed, roles } = payGroups(jobs, context)
+  return [
+    timeChart(
+      'Team pay over time',
+      'spending',
+      jobs,
+      period,
+      (job) => String(job.date_done ?? ''),
+      (job) => job.pay_amount,
+      money,
+    ),
+    barChart('Pay per person', 'spending', people, money),
+    barChart('Still owed per person', 'spending', owed, money),
+    barChart('Pay per job role', 'spending', roles, money),
+  ]
+}
+
+function viewGroups(checks: Row[], context: ReportContext) {
+  const { name } = helpers(context)
+  const views = (field: string, label: (key: string) => string) =>
+    groupTotals(checks, {
+      key: (check) => String(check[field] ?? ''),
+      label,
+      amount: (check) => check.views,
+      show: showCount,
+    })
+  return { videos: views('record_id', (id) => name('video', id)), platforms: views('platform', words) }
+}
+
+function viewCharts(checks: Row[], context: ReportContext): Chart[] {
+  const { videos, platforms } = viewGroups(checks, context)
+  return [
+    barChart('Views per video', 'income', videos, showCount),
+    barChart('Views per platform', 'income', platforms, showCount),
+  ]
+}
+
+/** "Transport is the biggest category: ₦45,000.00, 19% of the total." Left out when there is nothing to compare. */
+const biggest = (bars: Bar[], total: number, sentence: string) =>
+  bars.length > 1
+    ? [`${bars[0].label} ${sentence}: ${bars[0].text}, ${share(bars[0].amount, total)} of the total.`]
+    : []
+
+/** Compares a total with the same stretch of time just before it. */
+function change(
+  total: number,
+  period: Period,
+  totalIn: (period: Period) => number,
+  show: (amount: number) => string,
+  what: string,
+): string[] {
+  const before = periodBefore(period)
+  if (!before) return []
+  const old = totalIn(before)
+  const when = periodInWords(before)
+  if (old === 0) return [`Nothing to compare with: there was no ${what} from ${when}.`]
+  const difference = sumOf([total, -old], (amount) => amount)
+  if (difference === 0) return [`Total ${what} is the same as from ${when}.`]
+  return [
+    `Total ${what} is ${show(Math.abs(difference))} ${difference > 0 ? 'more' : 'less'} than from ${when}, when it was ${show(old)}.`,
+  ]
 }
 
 /* ---------- Tables used by more than one report ---------- */
@@ -118,6 +247,7 @@ function checksTable(title: string, checks: Row[], counted: Row[], context: Repo
 
 export interface SummaryRows extends SpendingRows {
   subscriptions: Row[]
+  client_payments: Row[]
   event_profit: EventProfit[]
 }
 
@@ -135,6 +265,7 @@ export function summaryReport(data: SummaryRows, period: Period, text: ReportTex
     const key = `${item.type}|${item.category}`
     groups.set(key, [...(groups.get(key) ?? []), item])
   }
+  const clients = clientMoney(events, data.client_payments)
   const grouped = [...groups.values()].sort((a, b) => totalSpent(b) - totalSpent(a))
 
   const fees = sumOf(events, (event) => event.fee_charged)
@@ -145,9 +276,15 @@ export function summaryReport(data: SummaryRows, period: Period, text: ReportTex
     madeBy: context.madeBy,
     boxes: [
       { label: 'Fees charged', value: money(fees) },
+      { label: 'Received from clients', value: money(clients.received) },
+      { label: 'Still owed by clients', value: money(clients.owed) },
       { label: 'Total spent', value: money(spent) },
       { label: 'Fees minus spending', value: money(sumOf([fees, -spent], (amount) => amount)) },
       { label: 'Team pay still owed', value: money(payTotal(unpaidJobs(jobs))) },
+    ],
+    charts: [
+      spendingOverTime(spending, period, money),
+      barChart('Spending by category', 'spending', spendingGroups(spending, context).categories, money),
     ],
     tables: [
       {
@@ -196,6 +333,7 @@ export function summaryReport(data: SummaryRows, period: Period, text: ReportTex
         note: 'Costs are everything linked to the event, even if it was paid in another month.',
         empty: 'No events in this period.',
       },
+      clientMoneyTable(events, data.client_payments, context),
       {
         title: 'Active subscriptions today',
         columns: [
@@ -218,6 +356,214 @@ export function summaryReport(data: SummaryRows, period: Period, text: ReportTex
   }
 }
 
+/** Fee, received and still owed for each event, with the sums. */
+function clientMoney(events: EventProfit[], payments: Row[]) {
+  const rows = events.map((event) => ({ event, ...feeStatus(event.event_id, event.fee_charged, payments) }))
+  return { rows, received: sumOf(rows, (row) => row.received), owed: sumOf(rows, (row) => row.owed) }
+}
+
+function clientMoneyTable(events: EventProfit[], payments: Row[], context: ReportContext): ReportTable {
+  const { money } = helpers(context)
+  const { rows, received, owed } = clientMoney(events, payments)
+  const extra = rows.some((row) => row.extra > 0)
+  return {
+    title: 'What clients have paid',
+    columns: [
+      { header: 'Event' },
+      { header: 'Client' },
+      ...['Fee charged', 'Received', 'Still owed'].map((header) => ({ header, right: true })),
+    ],
+    rows: rows.map((row) => [
+      row.event.title,
+      words(row.event.client_name),
+      money(row.fee),
+      money(row.received),
+      row.owed > 0 ? { text: money(row.owed), tone: 'bad' } : money(0),
+    ]),
+    total: ['Total', '', money(sumOf(rows, (row) => row.fee)), money(received), money(owed)],
+    note: `Every payment for these events counts, whenever it came in.${extra ? ' Some clients paid more than the fee.' : ''}`,
+    empty: 'No events in this period.',
+  }
+}
+
+/** How many events made a profit or a loss, and how much. */
+function profitAndLossTable(events: EventProfit[], context: ReportContext): ReportTable {
+  const { money, profit } = helpers(context)
+  const gains = events.filter((event) => event.profit > 0)
+  const losses = events.filter((event) => event.profit < 0)
+  const even = events.length - gains.length - losses.length
+  const total = (list: EventProfit[]) => sumOf(list, (event) => event.profit)
+  return {
+    title: 'Profits and losses',
+    columns: [{ header: 'Result' }, { header: 'Events', right: true }, { header: 'Amount', right: true }],
+    rows: events.length
+      ? [
+          ['Made a profit', showCount(gains.length), { text: money(total(gains)), tone: 'good' }],
+          ['Made a loss', showCount(losses.length), losses.length ? profit(total(losses)) : money(0)],
+          ...(even ? [['Broke even', showCount(even), money(0)]] : []),
+        ]
+      : [],
+    total: ['Together', showCount(events.length), money(total(events))],
+    empty: 'No events in this period.',
+  }
+}
+
+/** What was charged and spent for each event, with every kind of production cost. */
+function productionTable(events: EventProfit[], context: ReportContext): ReportTable {
+  const { money, profit } = helpers(context)
+  const fields = ['fee_charged', 'expenses_total', 'purchases_total', 'logistics_total', 'team_pay_total'] as const
+  return {
+    title: 'Fee and production cost for each event',
+    columns: [
+      { header: 'Event' },
+      ...['Fee charged', 'Expenses', 'Purchases', 'Logistics', 'Team pay', 'Total spent', 'Profit or loss'].map(
+        (header) => ({
+          header,
+          right: true,
+        }),
+      ),
+    ],
+    rows: events.map((event) => [
+      event.title,
+      ...fields.map((field) => money(Number(event[field]))),
+      money(totalCosts(event)),
+      profit(Number(event.profit)),
+    ]),
+    total: [
+      'Total',
+      ...fields.map((field) => money(sumOf(events, (event) => event[field]))),
+      money(sumOf(events, totalCosts)),
+      money(sumOf(events, (event) => event.profit)),
+    ],
+    note: 'Costs are everything linked to the event, even if it was paid in another month.',
+    empty: 'No events in this period.',
+  }
+}
+
+const clientPart = ({ received, owed }: { received: number; owed: number }) => ({ received, unpaidFees: owed })
+
+/** Income, costs and profit for the Reports page, each beside the period before. */
+export function overviewReport(
+  data: SummaryRows,
+  period: Period,
+  inWords: string,
+  /** Whether something belongs to the chosen event or client. */
+  only: (eventId: string | null) => boolean,
+  context: ReportContext,
+): Report {
+  const { money } = helpers(context)
+  const mine = (rows: Row[]) => rows.filter((row) => only(row.event_id ? String(row.event_id) : null))
+  const chosen: SummaryRows = {
+    subscriptions: data.subscriptions,
+    client_payments: data.client_payments,
+    event_profit: data.event_profit.filter((event) => only(event.event_id)),
+    expenses: mine(data.expenses),
+    purchases: mine(data.purchases),
+    logistics: mine(data.logistics),
+    assignments: mine(data.assignments),
+  }
+  const all = spendingList(chosen)
+  const figures = (within: Period) => {
+    const events = chosen.event_profit.filter((event) => isWithin(event.event_date, within))
+    const spending = all.filter((item) => isWithin(item.date, within))
+    const income = sumOf(events, (event) => event.fee_charged)
+    const costs = totalSpent(spending)
+    return {
+      events,
+      spending,
+      income,
+      ...clientPart(clientMoney(events, chosen.client_payments)),
+      costs,
+      profit: sumOf([income, -costs], (amount) => amount),
+      owed: payTotal(unpaidJobs(chosen.assignments.filter((job) => isWithin(job.date_done, within)))),
+    }
+  }
+  const now = figures(period)
+  const result = (amount: number) => (amount < 0 ? 'Loss' : 'Profit')
+  const before = periodBefore(period)
+  const old = before && figures(before)
+  const lines = [
+    ['Income (fees charged)', 'income'],
+    ['Received from clients', 'received'],
+    ['Still owed by clients', 'unpaidFees'],
+    ['Total spent', 'costs'],
+    ['Profit or loss', 'profit'],
+    ['Team pay still owed', 'owed'],
+  ] as const
+  const signed = (amount: number) => `${amount > 0 ? '+' : ''}${money(amount)}`
+  const categories = spendingGroups(now.spending, context).categories
+  const newest = now.events.toSorted((a, b) => b.event_date.localeCompare(a.event_date))
+  const byProfit = now.events.toSorted((a, b) => Number(b.profit) - Number(a.profit))
+  const losses = now.events.filter((event) => event.profit < 0)
+  const comparison: ReportTable[] =
+    before && old
+      ? [
+          {
+            title: 'Compared with the period before',
+            columns: [
+              { header: 'Figure' },
+              ...['This period', 'Before', 'Change'].map((header) => ({ header, right: true })),
+            ],
+            rows: lines.map(([label, key]) => [
+              label,
+              money(now[key]),
+              money(old[key]),
+              signed(sumOf([now[key], -old[key]], (amount) => amount)),
+            ]),
+            note: `Before means ${periodInWords(before)}. Profit or loss is the fees minus what was spent in the period. Subscriptions are not included.`,
+            empty: '',
+          },
+        ]
+      : []
+  return {
+    title: 'Overview report',
+    period: inWords,
+    madeBy: context.madeBy,
+    boxes: lines.map(([label, key]) => ({
+      label: key === 'profit' ? result(now.profit) : label,
+      value: money(now[key]),
+    })),
+    points: [
+      ...(now.income > 0 && now.profit > 0
+        ? [`After spending, ${share(now.profit, now.income)} of your income was left.`]
+        : []),
+      ...(now.profit < 0 ? [`You spent ${money(-now.profit)} more than you earned.`] : []),
+      ...biggest(categories, now.costs, 'is the biggest cost'),
+      ...(byProfit.length > 1 && byProfit[0].profit > 0
+        ? [`${byProfit[0].title} made the most profit: ${money(Number(byProfit[0].profit))}.`]
+        : []),
+      ...(losses.length > 0
+        ? [
+            `${losses.length === 1 ? `${losses[0].title} made a loss` : `${losses.length} events made a loss`} of ${money(sumOf(losses, (event) => -event.profit))}.`,
+          ]
+        : []),
+      ...(now.unpaidFees > 0 ? [`Clients still owe you ${money(now.unpaidFees)} for these events.`] : []),
+    ],
+    charts: [
+      compareOverTime(
+        'Income and spending over time',
+        now.events.map((event) => ({ date: event.event_date, amount: Number(event.fee_charged) })),
+        now.spending,
+        period,
+        money,
+      ),
+      barChart('Spending by category', 'spending', categories, money),
+      profitChart(
+        'Profit or loss by event',
+        now.events.map((event) => ({ label: event.title, amount: Number(event.profit) })),
+        money,
+      ),
+    ],
+    tables: [
+      ...comparison,
+      profitAndLossTable(now.events, context),
+      clientMoneyTable(newest, chosen.client_payments, context),
+      productionTable(newest, context),
+      summaryReport(chosen, period, { title: '' }, context).tables[0],
+    ],
+  }
+}
+
 /** The report that goes out by email: the last full week, Monday to Sunday. */
 export function weeklyReport(data: SummaryRows, day: Date, context: ReportContext): Report {
   const period = lastWeek(day)
@@ -228,6 +574,7 @@ export function weeklyReport(data: SummaryRows, day: Date, context: ReportContex
 /* ---------- One event ---------- */
 
 export interface EventRows extends SpendingRows {
+  client_payments: Row[]
   records: Row[]
 }
 
@@ -245,6 +592,8 @@ export function eventReport(
   const costs = spendingList({ ...data, assignments: [] })
     .filter((item) => item.eventId === event.event_id)
     .reverse()
+  const fee = feeStatus(event.event_id, event.fee_charged, data.client_payments)
+  const payments = data.client_payments.filter(mine).sort(newestFirst('paid_on'))
   const ownNote = limited ? 'Showing only your own entries.' : undefined
   return {
     ...text,
@@ -255,12 +604,43 @@ export function eventReport(
       ...(limited
         ? []
         : [
+            { label: 'Received from client', value: money(fee.received) },
+            { label: 'Still owed by client', value: money(fee.owed) },
             { label: 'Total costs', value: money(totalCosts(event)) },
-            { label: 'Profit', value: money(event.profit) },
+            { label: event.profit < 0 ? 'Loss' : 'Profit', value: money(event.profit) },
             { label: 'Team pay still owed', value: money(payTotal(unpaidJobs(jobs))) },
           ]),
     ],
+    charts: limited
+      ? []
+      : [
+          barChart(
+            'Where the money went',
+            'spending',
+            spendingGroups(
+              spendingList(data).filter((item) => item.eventId === event.event_id),
+              context,
+            ).categories,
+            money,
+          ),
+        ],
     tables: [
+      ...(limited
+        ? []
+        : [
+            {
+              title: 'Client payments',
+              columns: [{ header: 'Date' }, { header: 'Notes' }, { header: 'Amount', right: true }],
+              rows: payments.map((payment) => [
+                day(payment.paid_on),
+                words(payment.notes),
+                money(Number(payment.amount)),
+              ]),
+              total: ['Total', '', money(fee.received)],
+              note: fee.extra > 0 ? `The client paid ${money(fee.extra)} more than the fee.` : undefined,
+              empty: 'No payments yet.',
+            },
+          ]),
       {
         title: 'Who worked on it',
         columns: [
@@ -341,6 +721,7 @@ export function clientReport(
       { label: 'Total views', value: showCount(sumOf(checks, (check) => check.views)) },
       { label: 'Total fees', value: fees },
     ],
+    charts: viewCharts(checks, context),
     tables: [
       {
         title: 'Events',
@@ -418,6 +799,7 @@ export function teamPayReport(jobs: Row[], filter: PayFilter, text: ReportText, 
       { label: 'Paid', value: paid },
       { label: 'Still owed', value: money(owed) },
     ],
+    charts: payCharts(shown, filter.period, context),
     tables: [
       ...(filter.personId ? [] : [perPerson]),
       {
@@ -447,12 +829,23 @@ export function teamPayReport(jobs: Row[], filter: PayFilter, text: ReportText, 
 
 /* ---------- The Reports and Profit pages, as they are filtered on screen ---------- */
 
-export function spendingReport(list: Spend[], period: string, context: ReportContext): Report {
+/** What the person filtered by. */
+export interface Filtered<T> {
+  period: Period
+  /** All the filters, for the top of the report. */
+  inWords: string
+  /** The same filters on another period, to compare with. */
+  listIn: (period: Period) => T[]
+}
+
+export function spendingReport(list: Spend[], filtered: Filtered<Spend>, context: ReportContext): Report {
   const { money, name } = helpers(context)
+  const { categories, events } = spendingGroups(list, context)
+  const total = totalSpent(list)
   const typeTotal = (type: Spend['type']) => money(totalSpent(list.filter((item) => item.type === type)))
   return {
     title: 'Spending report',
-    period,
+    period: filtered.inWords,
     madeBy: context.madeBy,
     boxes: [
       { label: 'Total spent', value: money(totalSpent(list)) },
@@ -460,6 +853,16 @@ export function spendingReport(list: Spend[], period: string, context: ReportCon
       { label: 'Purchases', value: typeTotal('Purchase') },
       { label: 'Logistics', value: typeTotal('Logistics') },
       { label: 'Team pay', value: typeTotal('Team pay') },
+    ],
+    points: [
+      ...biggest(categories, total, 'is the biggest category'),
+      ...biggest(events.length > 1 ? events.filter((bar) => bar.label !== 'No event') : [], total, 'cost the most'),
+      ...change(total, filtered.period, (period) => totalSpent(filtered.listIn(period)), money, 'spending'),
+    ],
+    charts: [
+      spendingOverTime(list, filtered.period, money),
+      barChart('Spending by category', 'spending', categories, money),
+      barChart('Spending by event', 'spending', events, money),
     ],
     tables: [
       {
@@ -484,13 +887,14 @@ export function spendingReport(list: Spend[], period: string, context: ReportCon
   }
 }
 
-export function jobsReport(jobs: Row[], period: string, context: ReportContext): Report {
+export function jobsReport(jobs: Row[], filtered: Filtered<Row>, context: ReportContext): Report {
   const { money, name } = helpers(context)
   const total = payTotal(jobs)
   const owed = payTotal(unpaidJobs(jobs))
+  const groups = payGroups(jobs, context)
   return {
     title: 'Team jobs and pay',
-    period,
+    period: filtered.inWords,
     madeBy: context.madeBy,
     boxes: [
       { label: 'Jobs', value: showCount(jobs.length) },
@@ -498,6 +902,15 @@ export function jobsReport(jobs: Row[], period: string, context: ReportContext):
       { label: 'Paid', value: money(sumOf([total, -owed], (amount) => amount)) },
       { label: 'Still owed', value: money(owed) },
     ],
+    points: [
+      ...biggest(groups.people, total, 'earned the most'),
+      ...biggest(groups.roles, total, 'is the job that cost the most'),
+      ...(groups.owed.length > 0
+        ? [`${money(owed)} is still owed to ${groups.owed.length === 1 ? '1 person' : `${groups.owed.length} people`}.`]
+        : []),
+      ...change(total, filtered.period, (period) => payTotal(filtered.listIn(period)), money, 'team pay'),
+    ],
+    charts: payCharts(jobs, filtered.period, context),
     tables: [
       {
         title: 'Jobs',
@@ -521,12 +934,14 @@ export function jobsReport(jobs: Row[], period: string, context: ReportContext):
   }
 }
 
-export function videosReport(checks: Row[], period: string, context: ReportContext): Report {
+export function videosReport(checks: Row[], inWords: string, context: ReportContext): Report {
   const counted = newestChecks(checks, true)
+  const { videos, platforms } = viewGroups(counted, context)
+  const views = sumOf(counted, (check) => check.views)
   const table = checksTable('Video metrics', checks, counted, context)
   return {
     title: 'Video metrics report',
-    period,
+    period: inWords,
     madeBy: context.madeBy,
     boxes: [
       { label: 'Checks', value: showCount(checks.length) },
@@ -535,6 +950,8 @@ export function videosReport(checks: Row[], period: string, context: ReportConte
         value: showCount(sumOf(counted, (check) => check[count])),
       })),
     ],
+    points: [...biggest(videos, views, 'has the most views'), ...biggest(platforms, views, 'brought the most views')],
+    charts: viewCharts(counted, context),
     tables: [
       { ...table, note: 'Totals use the newest numbers for each video.', empty: 'No results for these filters.' },
     ],

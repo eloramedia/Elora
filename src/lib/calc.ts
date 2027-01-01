@@ -151,6 +151,27 @@ export const totalSpent = (list: Spend[]) => sumOf(list, (item) => item.amount)
 export const unpaidJobs = (jobs: Row[]) => jobs.filter((job) => job.pay_status === 'unpaid')
 export const payTotal = (jobs: Row[]) => sumOf(jobs, (job) => job.pay_amount)
 
+/* ---------- Money from clients ---------- */
+
+export interface FeeStatus {
+  fee: number
+  received: number
+  /** Never below 0. A client who paid too much does not lower what others owe. */
+  owed: number
+  /** Paid on top of the fee. */
+  extra: number
+}
+
+/** What has been paid of the fee of one event. Every payment counts, whenever it came in. */
+export function feeStatus(eventId: string, fee: unknown, payments: Row[]): FeeStatus {
+  const received = sumOf(
+    payments.filter((payment) => payment.event_id === eventId),
+    (payment) => payment.amount,
+  )
+  const left = sumOf([Number(fee), -received], (amount) => amount)
+  return { fee: Number(fee), received, owed: Math.max(left, 0), extra: Math.max(-left, 0) }
+}
+
 /* ---------- Team pay ---------- */
 
 export interface PersonPay {
