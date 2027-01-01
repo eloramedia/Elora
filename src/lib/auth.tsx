@@ -1,6 +1,5 @@
 import type { User } from '@supabase/supabase-js'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { turnOffPush } from './push.ts'
 import { friendlyError, keysMissing, NO_PERMISSION, supabase } from './supabase.ts'
 import type { Profile, Settings } from './types.ts'
 
@@ -128,8 +127,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (userId) await refresh(userId)
     },
     logOut: async () => {
-      // Logging out matters more, so a failure here does not stop it.
-      await turnOffPush().catch(() => undefined)
       const { error: problem } = await supabase().auth.signOut()
       return problem ? friendlyError(problem) : null
     },
