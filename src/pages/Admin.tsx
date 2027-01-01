@@ -1,4 +1,16 @@
-import { Crown, Ellipsis, History, Lock, Link2, Mail, LockOpen, Pencil, Send, Table2 } from 'lucide-react'
+import {
+  Crown,
+  DatabaseBackup,
+  Ellipsis,
+  History,
+  Lock,
+  Link2,
+  Mail,
+  LockOpen,
+  Pencil,
+  Send,
+  Table2,
+} from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -342,6 +354,15 @@ export default function Admin() {
               <Table2 aria-hidden className="size-5" />
               Google Sheet
             </Link>
+            {iAmSuper && (
+              <Link
+                to="/admin/backup"
+                className="pill ring-1 ring-blue-200 ring-inset transition-colors hover:text-brand-700 dark:ring-blue-800 dark:hover:text-brand-300"
+              >
+                <DatabaseBackup aria-hidden className="size-5" />
+                Full backup
+              </Link>
+            )}
             <Link
               to="/admin/activity"
               className="pill ring-1 ring-blue-200 ring-inset transition-colors hover:text-brand-700 dark:ring-blue-800 dark:hover:text-brand-300"

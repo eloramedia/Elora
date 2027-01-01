@@ -1,12 +1,12 @@
 import { ArrowLeft } from 'lucide-react'
-import type { ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 interface Props {
   to: string
   label: string
-  /** Runs on the way, for a step back inside the same page. */
-  onClick?: () => void
+  /** Runs on the way, for a step back inside the same page. Stop the event to go there later. */
+  onClick?: (event: MouseEvent) => void
   children?: ReactNode
 }
 

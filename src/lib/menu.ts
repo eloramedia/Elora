@@ -9,6 +9,7 @@ import {
   ReceiptText,
   Shield,
   Smartphone,
+  Trash2,
   TrendingUp,
   Upload,
   User,
@@ -49,7 +50,6 @@ export const menu: MenuItem[] = [
     label: 'Notifications',
     description: 'Your alerts and their settings',
     icon: Bell,
-    roles: team,
   },
   {
     path: '/entries',
@@ -102,6 +102,13 @@ export const menu: MenuItem[] = [
     description: 'Add many rows at once',
     icon: Upload,
     roles: ['admin', 'finance', 'member'],
+  },
+  {
+    path: '/deleted',
+    label: 'Recently deleted',
+    description: 'Bring back what was deleted by mistake',
+    icon: Trash2,
+    roles: ['admin', 'finance', 'member', 'follow_up'],
   },
   {
     path: '/admin',

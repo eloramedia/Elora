@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import BackLink from '../components/BackLink.tsx'
 import EntryLine from '../components/EntryLine.tsx'
+import FollowUp, { FollowUpField, saveFollowUp } from '../components/FollowUp.tsx'
 import Message from '../components/Message.tsx'
 import PersonForm from '../components/PersonForm.tsx'
 import Section from '../components/Section.tsx'
@@ -20,7 +21,7 @@ import {
 } from '../components/ui.tsx'
 import Waiting from '../components/Waiting.tsx'
 import { useAuth } from '../lib/auth.tsx'
-import { showChoice, showDate } from '../lib/format.ts'
+import { showChoice, showDate, today } from '../lib/format.ts'
 import { useLookups } from '../lib/lookups.tsx'
 import {
   linksTo,
@@ -59,28 +60,32 @@ function ContactDialog({
   /** True when this follows a press on WhatsApp, Call or Email. */
   opened: boolean
   onClose: () => void
-  onSaved: () => void
+  onSaved: (reminderProblem: string | null) => void
 }) {
   const [method, setMethod] = useState<Method>(first)
   const [note, setNote] = useState('')
+  const [again, setAgain] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   async function save() {
+    if (again && again <= today()) return setError('Choose tomorrow or a later day to contact them again.')
     setBusy(true)
     const { error: problem } = await supabase()
       .from('people_contacts')
       .insert({ person_id: person.id, method, note: note.trim() || null })
+    // The contact itself is saved by now, so a second try must not save it twice.
+    const failed = !problem && again ? await saveFollowUp(person.id, again) : null
     setBusy(false)
     if (problem) setError(friendlyError(problem))
-    else onSaved()
+    else onSaved(failed)
   }
 
   return (
     <Modal
       title={opened ? `Did you reach ${person.full_name}?` : 'Note a contact'}
       onClose={onClose}
-      dirty={note.trim() !== ''}
+      dirty={note.trim() !== '' || again !== ''}
       locked={busy}
       onSubmit={() => void save()}
       footer={(close) => (
@@ -110,6 +115,7 @@ function ContactDialog({
             onChange={(event) => setNote(event.target.value)}
           />
         </Field>
+        <FollowUpField value={again} onChange={setAgain} optional />
         {error && <ErrorBox>{error}</ErrorBox>}
       </div>
     </Modal>
@@ -297,6 +303,13 @@ export default function PersonDetail() {
           </dl>
         </Section>
         <div className="space-y-5">
+          <FollowUp
+            person={person}
+            onChanged={(text) => {
+              setMessage({ ok: true, text })
+              void load()
+            }}
+          />
           <Section title="Notes">
             <p className="break-words whitespace-pre-wrap">
               {person.notes ?? 'No notes yet. Press Edit to write one.'}
@@ -362,7 +375,7 @@ export default function PersonDetail() {
       {dialog === 'delete' && (
         <ConfirmDialog
           title={`Delete ${person.full_name}?`}
-          message="Their details, notes and contact history are gone for good."
+          message="Their details, notes and contact history go too. An admin can bring them back for 30 days, from Recently deleted."
           action="Delete"
           busy={busy}
           onConfirm={() => void remove()}
@@ -372,7 +385,7 @@ export default function PersonDetail() {
       {removing && (
         <ConfirmDialog
           title="Delete this contact?"
-          message="It disappears from the contact history."
+          message="You can bring it back for 30 days, from Recently deleted."
           action="Delete"
           busy={busy}
           onConfirm={() => void removeContact(removing)}
@@ -385,9 +398,13 @@ export default function PersonDetail() {
           first={contacting.method}
           opened={contacting.opened}
           onClose={() => setContacting(null)}
-          onSaved={() => {
+          onSaved={(problem) => {
             setContacting(null)
-            setMessage({ ok: true, text: 'Contact saved.' })
+            setMessage(
+              problem
+                ? { ok: false, text: `The contact is saved, but not the reminder. ${problem}` }
+                : { ok: true, text: 'Contact saved.' },
+            )
             void load()
           }}
         />

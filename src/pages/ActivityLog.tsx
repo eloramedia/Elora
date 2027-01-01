@@ -29,7 +29,7 @@ type Value = string | number | boolean | null
 interface LogRow {
   id: number
   user_id: string | null
-  action: 'created' | 'updated' | 'deleted'
+  action: 'created' | 'updated' | 'deleted' | 'restored'
   table_name: string
   changed_fields: Record<string, unknown> | null
   created_at: string
@@ -73,6 +73,7 @@ const sections: Record<string, Section> = {
   people_access: { title: 'Access to people', fields: [{ name: 'user_id', label: 'May open People', kind: 'person' }] },
   people_sheet_link: { title: 'People sheet', fields: [{ name: 'link', label: 'Key', kind: 'text' }] },
   sheet_link: { title: 'Google Sheet', fields: [{ name: 'link', label: 'Key', kind: 'text' }] },
+  backup: { title: 'Full backup', fields: [] },
   settings: {
     title: 'Settings',
     fields: [

@@ -15,7 +15,7 @@ import { ErrorBox, IconButton, Notice, Switch } from './ui.tsx'
 
 function Brand({ tagline = false }: { tagline?: boolean }) {
   return (
-    <Link to="/" aria-label="Elora Media Tracker, Dashboard" className="flex min-w-0 items-center gap-3 rounded-full">
+    <Link to="/" aria-label="Elora Media Tracker, Dashboard" className="flex min-h-11 min-w-0 items-center gap-3 rounded-full">
       <img src="/favicon.svg" alt="" width="48" height="48" className="size-11 shrink-0" />
       <span className="text-sm font-bold tracking-wide text-blue-700 dark:text-blue-400">
         ELORA <span className="text-brand-600 dark:text-brand-400">MEDIA</span>
@@ -173,7 +173,8 @@ export default function Layout({ profile }: { profile: Profile }) {
   const [error, setError] = useState<string | null>(null)
   const { pathname } = useLocation()
   // Everything the follow-up team may open. The database refuses them the rest as well.
-  const open = profile.role !== 'follow_up' || /^\/(people|account|install|more)(\/|$)/.test(pathname)
+  const open =
+    profile.role !== 'follow_up' || /^\/(people|notifications|deleted|account|install|more)(\/|$)/.test(pathname)
   const onLogOut = async () => setError(await logOut())
   return (
     <AlertsProvider>
@@ -183,13 +184,13 @@ export default function Layout({ profile }: { profile: Profile }) {
         <header className="print:hidden flex items-center justify-between gap-3 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] lg:hidden">
           <Brand />
           <div className="flex gap-2">
-            {profile.role !== 'follow_up' && <PhoneBell />}
+            <PhoneBell />
             <IconButton label="Log out" onClick={onLogOut}>
               <LogOut aria-hidden className="size-5" />
             </IconButton>
           </div>
         </header>
-        <main className="print:max-w-none print:p-0! mx-auto max-w-7xl space-y-6 px-5 pt-6 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:px-10 lg:pt-9 lg:pb-12">
+        <main className="print:max-w-none print:p-0! mx-auto max-w-7xl overflow-x-clip space-y-6 px-5 pt-6 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:px-10 lg:pt-9 lg:pb-12">
           {pathname !== '/install' && <InstallBar />}
           {error && <ErrorBox>{error}</ErrorBox>}
           {profile.role === 'viewer' && (

@@ -24,7 +24,7 @@ import { saveCsv, type CsvValue } from '../lib/files.ts'
 import { showChoice, showCount, showDate, showDates, showDay, showMoney } from '../lib/format.ts'
 import { loadAll } from '../lib/load.ts'
 import { useLookups, type Lookups } from '../lib/lookups.tsx'
-import { openReceipt, removeReceipt } from '../lib/receipts.ts'
+import { openReceipt } from '../lib/receipts.ts'
 import { friendlyError, supabase } from '../lib/supabase.ts'
 import {
   canAdd,
@@ -164,9 +164,8 @@ function EntryList({ table, profile }: { table: EntryTable; profile: Profile }) 
       const { data, error } = await supabase().from(table.name).delete().eq('id', row.id).select('id')
       if (error) throw error
       if (data.length === 0) throw { code: '42501' }
-      if (row.receipt_url) void removeReceipt(String(row.receipt_url))
       setRows((current) => (current ?? []).filter((other) => other.id !== row.id))
-      setNotice(`${showChoice(table.one)} deleted.`)
+      setNotice(`${showChoice(table.one)} deleted. You can bring it back from Recently deleted.`)
       if (namedTables.includes(table.name)) void refresh().catch(() => undefined)
     } catch (failure) {
       setProblem(friendlyError(failure))
@@ -407,7 +406,9 @@ function EntryList({ table, profile }: { table: EntryTable; profile: Profile }) 
       {deleting && (
         <ConfirmDialog
           title={`Delete this ${table.one}?`}
-          message={['This cannot be undone.', table.deleteNote].filter(Boolean).join(' ')}
+          message={['You can bring it back for 30 days, from Recently deleted.', table.deleteNote]
+            .filter(Boolean)
+            .join(' ')}
           action="Delete"
           busy={busy}
           onConfirm={() => void onDelete(deleting)}

@@ -19,6 +19,7 @@ export interface PersonDetails {
 export interface ContactPerson extends PersonDetails {
   id: string
   last_contacted_at: string | null
+  follow_up_on: string | null
   created_by: string | null
   created_at: string
 }

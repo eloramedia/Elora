@@ -419,7 +419,7 @@ export function Switch({ label, checked, onChange }: SwitchProps) {
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className="group flex h-11 w-13 shrink-0 items-center rounded-full"
+      className="group flex min-h-11 w-13 shrink-0 items-center rounded-full"
     >
       <span className="flex h-7.5 w-full items-center rounded-full bg-[#8390b0] p-0.75 transition-colors group-aria-checked:bg-blue-600">
         <span className="size-6 rounded-full bg-white transition-transform group-aria-checked:translate-x-5.5" />
@@ -763,6 +763,7 @@ const statusLooks: Record<string, string> = {
   shot: 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-100',
   planned: grey,
   created: green,
+  restored: green,
   updated: 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-100',
   deleted: 'bg-brand-100 text-brand-800 dark:bg-brand-950 dark:text-brand-200',
   cancelled: grey,

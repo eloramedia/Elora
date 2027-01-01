@@ -1,12 +1,14 @@
 import { format, isToday, isYesterday, parseISO } from 'date-fns'
 import { Bell, CheckCheck } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import BackLink from '../components/BackLink.tsx'
 import Section from '../components/Section.tsx'
 import { Button, Empty, ErrorBox, IconBadge, Loading, Notice, PageHeader, Switch } from '../components/ui.tsx'
 import { useAlerts } from '../lib/alerts.tsx'
 import { useAuth } from '../lib/auth.tsx'
 import { readPush, turnOffPush, turnOnPush, type PushState } from '../lib/push.ts'
+import { homeOf } from '../lib/menu.ts'
 import { isSoundOn, ring, setSound } from '../lib/ring.ts'
 import { friendlyError, supabase } from '../lib/supabase.ts'
 import type { Role } from '../lib/types.ts'
@@ -15,6 +17,7 @@ const forManagers = [
   'A new job, and who on the team did it',
   'A payment from a client',
   'A subscription that renews in 3 days',
+  'An event that has ended while the client still owes you, once a week until it is paid',
   'Your own jobs, and when you are paid',
 ]
 const toldAbout: Record<Role, string[]> = {
@@ -54,7 +57,7 @@ function Setting({ label, help, children }: { label: string; help: ReactNode; ch
   )
 }
 
-function Settings({ role }: { role: Role }) {
+function Settings({ role, seesPeople }: { role: Role; seesPeople: boolean }) {
   const { check } = useAlerts()
   const [push, setPush] = useState<PushState | null>(null)
   const [sound, setSoundShown] = useState(isSoundOn)
@@ -147,7 +150,10 @@ function Settings({ role }: { role: Role }) {
         <div className="pt-4">
           <p className="font-medium">What you are told about</p>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted dark:text-blue-200">
-            {toldAbout[role].map((line) => (
+            {[
+              ...toldAbout[role],
+              ...(seesPeople ? ['People to contact, on the day you chose. No names are shown.'] : []),
+            ].map((line) => (
               <li key={line}>{line}</li>
             ))}
           </ul>
@@ -161,24 +167,44 @@ function Settings({ role }: { role: Role }) {
 export default function Notifications() {
   const { profile } = useAuth()
   const { alerts, unread, error, markRead } = useAlerts()
+  const navigate = useNavigate()
+  const [leaving, setLeaving] = useState(false)
   if (!profile) return null
+  const home = homeOf(profile)
   return (
-    <>
-      <PageHeader
-        title="Notifications"
-        subtitle={unread > 0 ? `${unread} not read yet` : 'You are up to date'}
-        actions={
-          unread > 0 && (
-            <Button
-              variant="secondary"
-              icon={<CheckCheck aria-hidden className="size-5" />}
-              onClick={() => void markRead()}
-            >
-              Mark all as read
-            </Button>
-          )
-        }
-      />
+    // Slides in from the right edge, and back out again with the arrow.
+    <div
+      className={`space-y-6 **:[.animate-rise]:animate-none ${leaving ? 'animate-slide-out' : 'animate-slide-in'}`}
+      onAnimationEnd={({ target, currentTarget }) => {
+        if (leaving && target === currentTarget) navigate(home)
+      }}
+    >
+      <div>
+        <BackLink
+          to={home}
+          label={home === '/' ? 'Dashboard' : 'Back'}
+          onClick={(event) => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey) return
+            event.preventDefault()
+            setLeaving(true)
+          }}
+        />
+        <PageHeader
+          title="Notifications"
+          subtitle={unread > 0 ? `${unread} not read yet` : 'You are up to date'}
+          actions={
+            unread > 0 && (
+              <Button
+                variant="secondary"
+                icon={<CheckCheck aria-hidden className="size-5" />}
+                onClick={() => void markRead()}
+              >
+                Mark all as read
+              </Button>
+            )
+          }
+        />
+      </div>
       {error && <ErrorBox>{error}</ErrorBox>}
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Section title="Latest">
@@ -213,8 +239,8 @@ export default function Notifications() {
             </ul>
           )}
         </Section>
-        <Settings role={profile.role} />
+        <Settings role={profile.role} seesPeople={profile.sees_people === true} />
       </div>
-    </>
+    </div>
   )
 }

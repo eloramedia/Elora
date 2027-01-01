@@ -1,17 +1,17 @@
-import { ChevronRight, KeyRound, Plus, Search, Table2, Upload } from 'lucide-react'
+import { CalendarClock, ChevronRight, KeyRound, Plus, Search, Table2, Upload } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import PersonForm from '../components/PersonForm.tsx'
 import { Button, Card, Empty, Field, IconBadge, Input, Notice, PageHeader, Select } from '../components/ui.tsx'
 import Waiting from '../components/Waiting.tsx'
 import { useAuth } from '../lib/auth.tsx'
-import { showChoice, showCount, showDate } from '../lib/format.ts'
+import { showChoice, showCount, showDate, today } from '../lib/format.ts'
 import { booksOf, feelings, loadPeople, type ContactPerson, type PeopleEvent } from '../lib/people.ts'
 import { countryName, showPhone } from '../lib/phone.ts'
 import { friendlyError } from '../lib/supabase.ts'
 
 const STEP = 50
-const noFilters = { country: '', event: '', book: '', feeling: '' }
+const noFilters = { country: '', event: '', book: '', feeling: '', followUp: '' }
 const linkLook =
   'pill ring-1 ring-blue-200 ring-inset transition-colors hover:text-brand-700 dark:ring-blue-800 dark:hover:text-brand-300'
 
@@ -27,6 +27,9 @@ function matches(person: ContactPerson, search: string): boolean {
       [person.phone, person.whatsapp].some((number) => number?.includes(digits)))
   )
 }
+
+/** Their day to be contacted again has come. */
+const isDue = (person: ContactPerson) => Boolean(person.follow_up_on && person.follow_up_on <= today())
 
 /** What shows under a name: where, how to reach them, and how it is going. */
 const linesOf = (person: ContactPerson) =>
@@ -45,10 +48,15 @@ export default function People() {
   const { profile } = useAuth()
   const navigate = useNavigate()
   const { state } = useLocation() as { state: { add?: boolean; notice?: string } | null }
+  // The daily alert opens the list this way.
+  const [params] = useSearchParams()
   const [data, setData] = useState<{ people: ContactPerson[]; events: PeopleEvent[] } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
-  const [filters, setFilters] = useState(noFilters)
+  const [filters, setFilters] = useState(() => ({
+    ...noFilters,
+    followUp: params.get('follow-up') === 'due' ? 'due' : '',
+  }))
   const [limit, setLimit] = useState(STEP)
 
   const load = useCallback(async () => {
@@ -110,12 +118,14 @@ export default function People() {
       (!filters.country || person.country === filters.country) &&
       (!filters.event || person.event_ids.includes(filters.event)) &&
       (!filters.book || person.books.includes(filters.book)) &&
-      (!filters.feeling || person.feelings.includes(filters.feeling)),
+      (!filters.feeling || person.feelings.includes(filters.feeling)) &&
+      (!filters.followUp || isDue(person)),
   )
   const set = (change: Partial<typeof noFilters>) => {
     setFilters((current) => ({ ...current, ...change }))
     setLimit(STEP)
   }
+  const dueCount = people.filter(isDue).length
   const used = search.trim() !== '' || Object.values(filters).some(Boolean)
   const usedCountries = [...new Set(people.map((person) => person.country))].filter((code): code is string =>
     Boolean(code),
@@ -187,6 +197,17 @@ export default function People() {
               feelings.map((value) => ({ value, label: showChoice(value) })),
             )}
           </div>
+          {(dueCount > 0 || filters.followUp) && (
+            <button
+              type="button"
+              aria-pressed={filters.followUp !== ''}
+              onClick={() => set({ followUp: filters.followUp ? '' : 'due' })}
+              className="pill bg-brand-100 text-brand-800 aria-pressed:bg-brand-600 aria-pressed:text-white dark:bg-brand-950 dark:text-brand-200"
+            >
+              <CalendarClock aria-hidden className="size-4.5" />
+              To contact now ({showCount(dueCount)})
+            </button>
+          )}
           <div className="flex min-h-11 items-center justify-between gap-3">
             <p role="status" className="font-medium">
               {showCount(found.length)} {found.length === 1 ? 'person' : 'people'}
@@ -205,7 +226,11 @@ export default function People() {
             )}
           </div>
           {found.length === 0 ? (
-            <Empty>Nobody matches. Try fewer filters.</Empty>
+            <Empty>
+              {filters.followUp && dueCount === 0
+                ? 'Nobody is waiting for a follow-up now.'
+                : 'Nobody matches. Try fewer filters.'}
+            </Empty>
           ) : (
             <Card>
               <ul className="divide-y divide-blue-100 dark:divide-blue-900">
@@ -227,6 +252,11 @@ export default function People() {
                             {line}
                           </span>
                         ))}
+                        {person.follow_up_on && (
+                          <span className={isDue(person) ? 'block text-brand-700 dark:text-brand-300' : 'block'}>
+                            {isDue(person) ? 'Contact now, due' : 'Contact again'} {showDate(person.follow_up_on)}
+                          </span>
+                        )}
                       </span>
                       <ChevronRight aria-hidden className="size-4.5 shrink-0 text-muted dark:text-blue-200" />
                     </Link>

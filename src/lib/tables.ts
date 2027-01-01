@@ -165,7 +165,7 @@ export const tables: EntryTable[] = [
     total: { field: 'fee_charged', label: 'Fees this month' },
     phone: { title: 'title', lines: ['client_id', 'event_date', 'location'], amount: 'fee_charged' },
     rule: 'managed',
-    deleteNote: 'Its costs and videos stay but will no longer be linked to it.',
+    deleteNote: 'Its costs and videos stay, and are linked again if you bring it back.',
   },
   {
     name: 'client_payments',
@@ -284,7 +284,7 @@ export const tables: EntryTable[] = [
     byMonth: true,
     phone: { title: 'title', lines: ['event_id'], status: 'status' },
     rule: 'work',
-    deleteNote: 'Its metrics will be deleted too.',
+    deleteNote: 'Its metrics go and come back with it.',
   },
   {
     name: 'video_metrics',

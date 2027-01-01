@@ -11,10 +11,12 @@ import Account from './pages/Account.tsx'
 import ChartsLink from './pages/ChartsLink.tsx'
 import ActivityLog from './pages/ActivityLog.tsx'
 import Admin from './pages/Admin.tsx'
+import Backup from './pages/Backup.tsx'
 import ClientDetail from './pages/ClientDetail.tsx'
 import Clients from './pages/Clients.tsx'
 import CreateReport from './pages/CreateReport.tsx'
 import Dashboard from './pages/Dashboard.tsx'
+import Deleted from './pages/Deleted.tsx'
 import Entries from './pages/Entries.tsx'
 import EventDetail from './pages/EventDetail.tsx'
 import ImportCsv from './pages/ImportCsv.tsx'
@@ -95,6 +97,15 @@ function Pages() {
         <Route path="/entries/:table" element={<TablePage />} />
         <Route path="/get-started" element={<GetStarted />} />
         <Route path="/notifications" element={<Notifications />} />
+        <Route
+          path="/deleted"
+          element={
+            <Only path="/deleted">
+              <Deleted />
+            </Only>
+          }
+        />
+        <Route path="/admin/backup" element={<Backup />} />
         <Route path="/reports" element={<Reports />} />
         <Route
           path="/create-report"
