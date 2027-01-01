@@ -37,8 +37,48 @@ function Step({ number, title, children }: { number: number; title: string; chil
   )
 }
 
+const kinds = {
+  finance: {
+    table: 'sheet_link',
+    connect: 'connect_sheet',
+    disconnect: 'disconnect_sheet',
+    part: 'everything',
+    all: 'Everything',
+    label: 'Formula for everything',
+    back: { to: '/admin', label: 'Admin' },
+    title: 'Google Sheet',
+    subtitle: 'Keep a record of everything in your own sheet',
+    fills:
+      'Your sheet fills itself from the app: events, client payments, spending, team jobs, videos and subscriptions.',
+    open: 'On a computer, open your sheet and pick an empty tab',
+    button: 'Open Google Sheets',
+    address: 'https://sheets.google.com',
+    shared: 'Anyone you share the sheet with sees all amounts and can copy the formula, so keep it to admins.',
+    tabs: MORE_TABS,
+  },
+  people: {
+    table: 'people_sheet_link',
+    connect: 'connect_people_sheet',
+    disconnect: 'disconnect_people_sheet',
+    part: 'people',
+    all: 'People',
+    label: 'Formula for people',
+    back: { to: '/people', label: 'People' },
+    title: 'People sheet',
+    subtitle: 'Keep everyone’s details in a Google Sheet of their own',
+    fills: 'Your sheet fills itself from the app: names, numbers, emails, places, events, books and notes.',
+    open: 'On a computer, make a new blank sheet. Don’t use your finance sheet',
+    button: 'Make a new sheet',
+    address: 'https://sheets.new',
+    shared:
+      'Anyone you share the sheet with sees everyone’s details and notes, and can copy the formula, so keep it to admins.',
+    tabs: [],
+  },
+}
+
 /** Where an admin connects their own Google Sheet, which then fills itself from the app. */
-export default function GoogleSheet() {
+export default function GoogleSheet({ kind }: { kind: keyof typeof kinds }) {
+  const sheet = kinds[kind]
   // Empty while loading, null when no sheet is connected.
   const [link, setLink] = useState<SheetLink | null>()
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -48,10 +88,10 @@ export default function GoogleSheet() {
 
   const load = useCallback(async () => {
     setLoadError(null)
-    const { data, error } = await supabase().from('sheet_link').select('token, last_read_at').maybeSingle<SheetLink>()
+    const { data, error } = await supabase().from(sheet.table).select('token, last_read_at').maybeSingle<SheetLink>()
     if (error) setLoadError(friendlyError(error))
     else setLink(data)
-  }, [])
+  }, [sheet])
 
   useEffect(() => {
     const first = setTimeout(() => void load(), 0)
@@ -66,7 +106,7 @@ export default function GoogleSheet() {
     }
   }, [load])
 
-  async function change(action: 'connect_sheet' | 'disconnect_sheet', done: string) {
+  async function change(action: string, done: string) {
     setBusy(true)
     setMessage(null)
     const { error } = await supabase().rpc(action)
@@ -90,8 +130,8 @@ export default function GoogleSheet() {
 
   const header = (
     <div>
-      <BackLink to="/admin" label="Admin" />
-      <PageHeader title="Google Sheet" subtitle="Keep a record of everything in your own sheet" />
+      <BackLink {...sheet.back} />
+      <PageHeader title={sheet.title} subtitle={sheet.subtitle} />
     </div>
   )
   if (link === undefined) {
@@ -111,15 +151,12 @@ export default function GoogleSheet() {
         {status}
         <Section title="Not connected yet">
           <div className="space-y-5">
-            <p>
-              Your sheet fills itself from the app: events, client payments, spending, team jobs, videos and
-              subscriptions. It goes one way, so nothing in the sheet can change the app.
-            </p>
+            <p>{sheet.fills} It goes one way, so nothing in the sheet can change the app.</p>
             <p>You don't give the app your Google password or any access to your Google account.</p>
             <Button
               busy={busy}
               icon={<Table2 aria-hidden className="size-5" />}
-              onClick={() => void change('connect_sheet', 'Ready. Now follow the steps below.')}
+              onClick={() => void change(sheet.connect, 'Ready. Now follow the steps below.')}
             >
               Start connecting
             </Button>
@@ -136,25 +173,22 @@ export default function GoogleSheet() {
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,4fr)_minmax(0,3fr)]">
         <Section title="Connect your sheet">
           <ol className="space-y-6">
-            <Step number={1} title="On a computer, open your sheet and pick an empty tab">
+            <Step number={1} title={sheet.open}>
               <a
-                href="https://sheets.google.com"
+                href={sheet.address}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex min-h-12 items-center gap-2 rounded-full px-5 font-bold ring-1 ring-blue-200 ring-inset transition-colors hover:text-brand-700 dark:ring-blue-800 dark:hover:text-brand-300"
               >
                 <ExternalLink aria-hidden className="size-5" />
-                Open Google Sheets
+                {sheet.button}
               </a>
             </Step>
             <Step number={2} title="Copy this formula">
-              <Field label="Formula for everything">
-                <Input readOnly value={formula('everything')} onFocus={(event) => event.target.select()} />
+              <Field label={sheet.label}>
+                <Input readOnly value={formula(sheet.part)} onFocus={(event) => event.target.select()} />
               </Field>
-              <Button
-                icon={<Copy aria-hidden className="size-5" />}
-                onClick={() => void copy('everything', 'Everything')}
-              >
+              <Button icon={<Copy aria-hidden className="size-5" />} onClick={() => void copy(sheet.part, sheet.all)}>
                 Copy formula
               </Button>
             </Step>
@@ -180,29 +214,35 @@ export default function GoogleSheet() {
             )}
             <ul className="mt-4 list-disc space-y-1.5 pl-5 text-sm text-muted dark:text-blue-200">
               <li>Google collects new records about every hour while the sheet is open.</li>
+              <li>
+                If a date ever shows as a number such as 46388, click the letter above that column, then press Format,
+                Number, Date.
+              </li>
               <li>Don't type in a tab the app fills. Write your own notes in another tab.</li>
               <li>Something deleted in the app also leaves the sheet.</li>
-              <li>Anyone you share the sheet with sees all amounts and can copy the formula, so keep it to admins.</li>
+              <li>{sheet.shared}</li>
             </ul>
           </Section>
-          <Section title="Separate tabs, if you want them">
-            <p className="text-sm text-muted dark:text-blue-200">
-              Add a tab with the + at the bottom of the sheet, then paste one of these in its cell A1.
-            </p>
-            <ul className="mt-2 divide-y divide-blue-100 dark:divide-blue-900">
-              {MORE_TABS.map(({ part, name, about }) => (
-                <li key={part} className="flex items-center gap-3 py-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-bold">{name}</p>
-                    <p className="text-sm text-muted dark:text-blue-200">{about}</p>
-                  </div>
-                  <Button variant="soft" aria-label={`Copy ${name} formula`} onClick={() => void copy(part, name)}>
-                    Copy
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </Section>
+          {sheet.tabs.length > 0 && (
+            <Section title="Separate tabs, if you want them">
+              <p className="text-sm text-muted dark:text-blue-200">
+                Add a tab with the + at the bottom of the sheet, then paste one of these in its cell A1.
+              </p>
+              <ul className="mt-2 divide-y divide-blue-100 dark:divide-blue-900">
+                {sheet.tabs.map(({ part, name, about }) => (
+                  <li key={part} className="flex items-center gap-3 py-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-bold">{name}</p>
+                      <p className="text-sm text-muted dark:text-blue-200">{about}</p>
+                    </div>
+                    <Button variant="soft" aria-label={`Copy ${name} formula`} onClick={() => void copy(part, name)}>
+                      Copy
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )}
           <div className="flex flex-wrap gap-2.5">
             <Button
               variant="secondary"
@@ -233,8 +273,8 @@ export default function GoogleSheet() {
           busy={busy}
           onConfirm={() =>
             void (asking === 'new'
-              ? change('connect_sheet', 'New key ready. Copy the formula again and paste it in your sheet.')
-              : change('disconnect_sheet', 'The sheet is disconnected.'))
+              ? change(sheet.connect, 'New key ready. Copy the formula again and paste it in your sheet.')
+              : change(sheet.disconnect, 'The sheet is disconnected.'))
           }
           onCancel={() => setAsking(null)}
         />

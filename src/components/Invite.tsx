@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { showChoice } from '../lib/format.ts'
 import { personName, useLookups, type Person } from '../lib/lookups.tsx'
-import { manageTeam } from '../lib/supabase.ts'
+import { manageTeam, supabase } from '../lib/supabase.ts'
 import type { Role } from '../lib/types.ts'
 import { Button, ErrorBox, Field, Input, Modal, Select } from './ui.tsx'
 
@@ -10,6 +10,7 @@ const roleHelp: Record<Role, string> = {
   finance: 'All money records: view and edit',
   member: 'Adds entries, edits only their own',
   viewer: 'Read-only reports, no receipts',
+  follow_up: 'Only the People records. Sees no money, events or videos',
 }
 export const roleOptions = (Object.keys(roleHelp) as Role[]).map((role) => ({ value: role, label: showChoice(role) }))
 
@@ -25,8 +26,21 @@ export const ifNotThere =
   "If it isn't in their inbox in a few minutes, ask them to look in junk or spam. You can send it again under Admin."
 
 /** Gives back a message if the invite could not be sent. */
-export const sendInvite = ({ email, name, role }: Invite) =>
-  manageTeam({ action: 'invite', email: email.trim(), full_name: name.trim(), role })
+export async function sendInvite({ email, name, role }: Invite): Promise<string | null> {
+  // The invite service knows the first four roles. A follow-up person is invited as a member, who sees nothing of
+  // others, and gets the right role straight after, long before they can open the email.
+  const first = role === 'follow_up' ? 'member' : role
+  const problem = await manageTeam({ action: 'invite', email: email.trim(), full_name: name.trim(), role: first })
+  if (problem || first === role) return problem
+  const { data, error } = await supabase()
+    .from('profiles')
+    .update({ role })
+    .eq('email', email.trim().toLowerCase())
+    .select('id')
+  return error || data.length === 0
+    ? 'The invite was sent, but their role is still Member. Change it to Follow-up team beside their name under Admin.'
+    : null
+}
 
 interface InviteFieldsProps {
   invite: Invite

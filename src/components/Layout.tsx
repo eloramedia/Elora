@@ -1,13 +1,14 @@
 import { Bell, Ellipsis, LogOut, Moon, Plus } from 'lucide-react'
 import { useState } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { AlertsProvider, useAlerts } from '../lib/alerts.tsx'
 import { useAuth } from '../lib/auth.tsx'
-import { canOpen, menu } from '../lib/menu.ts'
+import { canOpen, homeOf, menu } from '../lib/menu.ts'
+import { showChoice } from '../lib/format.ts'
 import { LookupsProvider } from '../lib/lookups.tsx'
 import { canAdd, findTable, tables } from '../lib/tables.ts'
 import { setTheme, useTheme } from '../lib/theme.ts'
-import type { Profile, Role } from '../lib/types.ts'
+import type { Profile } from '../lib/types.ts'
 import AlertToast from './AlertToast.tsx'
 import { ErrorBox, IconButton, Notice, Switch } from './ui.tsx'
 
@@ -66,7 +67,7 @@ function SideMenu({ profile, onLogOut }: { profile: Profile; onLogOut: () => voi
       </div>
       <nav aria-label="Main menu" className="space-y-1">
         {menu
-          .filter((item) => !item.hiddenOnComputer && canOpen(item, profile.role))
+          .filter((item) => !item.hiddenOnComputer && canOpen(item, profile))
           .map(({ path, label, icon: Icon }) => (
             <NavLink
               key={path}
@@ -102,7 +103,7 @@ function SideMenu({ profile, onLogOut }: { profile: Profile; onLogOut: () => voi
           </span>
           <span className="min-w-0">
             <span className="block truncate text-sm font-extrabold">{name}</span>
-            <span className="block text-xs text-muted first-letter:uppercase dark:text-blue-200">{profile.role}</span>
+            <span className="block text-xs text-muted dark:text-blue-200">{showChoice(profile.role)}</span>
           </span>
         </Link>
         <button type="button" onClick={onLogOut} className={sideLook}>
@@ -114,16 +115,21 @@ function SideMenu({ profile, onLogOut }: { profile: Profile; onLogOut: () => voi
   )
 }
 
-const phoneItems = [
-  ...menu.filter((item) => item.onPhoneBar).map(({ path, label, icon }) => ({ path, label, icon })),
+// The follow-up team has one page of their own, which is in More for everyone else.
+const phoneItemsOf = (profile: Profile) => [
+  ...menu
+    .filter((item) => (item.onPhoneBar || (profile.role === 'follow_up' && item.people)) && canOpen(item, profile))
+    .map(({ path, label, icon }) => ({ path, label, icon })),
   { path: '/more', label: 'More', icon: Ellipsis },
 ]
 
-function PhoneBar({ role }: { role: Role }) {
+function PhoneBar({ profile }: { profile: Profile }) {
   const { pathname } = useLocation()
+  const phoneItems = phoneItemsOf(profile)
   // The red button adds to the list on screen, or an expense from anywhere else.
   const here = findTable(pathname.match(/^\/entries\/([^/]+)/)?.[1])
-  const target = [here, tables[0]].find((table) => table && canAdd(table, role))
+  const target = [here, tables[0]].find((table) => table && canAdd(table, profile.role))
+  const addPerson = profile.sees_people && (profile.role === 'follow_up' || pathname === '/people')
   // Pages that are not in the bar are reached through More, so More stays lit on them.
   const active =
     phoneItems.find(({ path }) => (path === '/' ? pathname === '/' : pathname.startsWith(path)))?.path ??
@@ -144,12 +150,12 @@ function PhoneBar({ role }: { role: Role }) {
           {label}
         </Link>
       ))}
-      {target && (
+      {(addPerson || target) && (
         <Link
-          to={`/entries/${target.name}`}
+          to={addPerson ? '/people' : `/entries/${target!.name}`}
           state={{ add: true }}
-          replace={target === here}
-          aria-label={`Add ${target.one}`}
+          replace={addPerson ? pathname === '/people' : target === here}
+          aria-label={addPerson ? 'Add person' : `Add ${target!.one}`}
           className="ml-1 flex size-13 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white transition hover:bg-brand-700 active:scale-[0.96]"
         >
           <Plus aria-hidden className="size-6" strokeWidth={2.5} />
@@ -162,6 +168,9 @@ function PhoneBar({ role }: { role: Role }) {
 export default function Layout({ profile }: { profile: Profile }) {
   const { logOut } = useAuth()
   const [error, setError] = useState<string | null>(null)
+  const { pathname } = useLocation()
+  // Everything the follow-up team may open. The database refuses them the rest as well.
+  const open = profile.role !== 'follow_up' || /^\/(people|account|install|more)(\/|$)/.test(pathname)
   const onLogOut = async () => setError(await logOut())
   return (
     <AlertsProvider>
@@ -171,7 +180,7 @@ export default function Layout({ profile }: { profile: Profile }) {
         <header className="print:hidden flex items-center justify-between gap-3 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] lg:hidden">
           <Brand />
           <div className="flex gap-2">
-            <PhoneBell />
+            {profile.role !== 'follow_up' && <PhoneBell />}
             <IconButton label="Log out" onClick={onLogOut}>
               <LogOut aria-hidden className="size-5" />
             </IconButton>
@@ -184,11 +193,9 @@ export default function Layout({ profile }: { profile: Profile }) {
               <Notice info>You have view-only access. Ask an admin if you need to add entries.</Notice>
             </div>
           )}
-          <LookupsProvider>
-            <Outlet />
-          </LookupsProvider>
+          <LookupsProvider>{open ? <Outlet /> : <Navigate to={homeOf(profile)} replace />}</LookupsProvider>
         </main>
-        <PhoneBar role={profile.role} />
+        <PhoneBar profile={profile} />
       </div>
     </AlertsProvider>
   )

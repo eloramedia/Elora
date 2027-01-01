@@ -22,6 +22,7 @@ const toldAbout: Record<Role, string[]> = {
   finance: forManagers,
   member: ['A new job for you', 'When you are paid for a job'],
   viewer: ['A job given to you'],
+  follow_up: [],
 }
 
 function when(date: string): string {

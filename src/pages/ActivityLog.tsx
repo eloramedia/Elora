@@ -62,6 +62,15 @@ const sections: Record<string, Section> = {
       { name: 'link', label: 'Link', kind: 'text' },
     ],
   },
+  people: {
+    title: 'People',
+    fields: [
+      { name: 'count', label: 'Added', kind: 'text' },
+      { name: 'what', label: 'Changed', kind: 'text' },
+    ],
+  },
+  people_access: { title: 'Access to people', fields: [{ name: 'user_id', label: 'May open People', kind: 'person' }] },
+  people_sheet_link: { title: 'People sheet', fields: [{ name: 'link', label: 'Key', kind: 'text' }] },
   sheet_link: { title: 'Google Sheet', fields: [{ name: 'link', label: 'Key', kind: 'text' }] },
   settings: {
     title: 'Settings',
@@ -98,7 +107,10 @@ function Details({ entry, lookups }: { entry: LogRow; lookups: Lookups }) {
         const { old, new: now } = changed[field.name] as { old: Value; new: Value }
         return (
           <li key={field.name} className="break-words">
-            {field.label}: <s className="text-muted dark:text-blue-200">{inWords(field, old, lookups, settings)}</s>{' '}
+            {field.label}:{' '}
+            {field.name !== 'what' && (
+              <s className="text-muted dark:text-blue-200">{inWords(field, old, lookups, settings)}</s>
+            )}{' '}
             <strong>{inWords(field, now, lookups, settings)}</strong>
           </li>
         )

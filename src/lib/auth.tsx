@@ -35,13 +35,18 @@ export interface Auth {
 const AuthContext = createContext<Auth | null>(null)
 
 async function load(userId: string): Promise<Loaded> {
-  const [profile, settings] = await Promise.all([
+  const [profile, settings, people] = await Promise.all([
     supabase().from('profiles').select('id, full_name, email, role, active').eq('id', userId).maybeSingle<Profile>(),
     supabase().from('settings').select('currency_code, currency_symbol, locale').maybeSingle<Settings>(),
+    supabase().rpc('sees_people'),
   ])
-  const error = profile.error ?? settings.error
+  const error = profile.error ?? settings.error ?? people.error
   if (error) throw error
-  return { userId, profile: profile.data, settings: settings.data }
+  return {
+    userId,
+    profile: profile.data && { ...profile.data, sees_people: people.data === true },
+    settings: settings.data,
+  }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {

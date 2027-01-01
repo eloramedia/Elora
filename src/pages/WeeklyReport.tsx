@@ -42,7 +42,8 @@ async function loadRecipients(): Promise<Recipients> {
   const newest = sends.filter((send) => send.week_start === sends[0].week_start)
   return {
     team: team
-      .filter((person) => person.active)
+      // The follow-up team sees no money.
+      .filter((person) => person.active && person.role !== 'follow_up')
       .sort(
         (a, b) => Number(b.role === 'admin') - Number(a.role === 'admin') || personName(a).localeCompare(personName(b)),
       ),

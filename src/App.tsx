@@ -1,5 +1,5 @@
 import { Lock } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Layout from './components/Layout.tsx'
 import Message from './components/Message.tsx'
@@ -35,6 +35,12 @@ import TeamPay from './pages/TeamPay.tsx'
 import WeeklyReport from './pages/WeeklyReport.tsx'
 import Welcome from './pages/Welcome.tsx'
 
+// Loaded only when opened, because most of the team never does.
+const People = lazy(() => import('./pages/People.tsx'))
+const PersonDetail = lazy(() => import('./pages/PersonDetail.tsx'))
+const PeopleImport = lazy(() => import('./pages/PeopleImport.tsx'))
+const PeopleAccess = lazy(() => import('./pages/PeopleAccess.tsx'))
+
 /** Lets in only people who are signed in, have set a password and are switched on. */
 function SignedIn() {
   const { user, profile, needsPassword, error, retry } = useAuth()
@@ -58,7 +64,7 @@ function SignedIn() {
 function Only({ path, children }: { path: string; children: ReactNode }) {
   const { profile } = useAuth()
   const item = menu.find((entry) => entry.path === path)
-  if (!profile || !item || !canOpen(item, profile.role)) {
+  if (!profile || !item || !canOpen(item, profile)) {
     return <Message icon={Lock} title="You don't have access to this page." text="Use the menu to go somewhere else." />
   }
   return children
@@ -168,7 +174,55 @@ function Pages() {
           path="/admin/google-sheet"
           element={
             <Only path="/admin">
-              <GoogleSheet />
+              <GoogleSheet kind="finance" />
+            </Only>
+          }
+        />
+        <Route
+          path="/people"
+          element={
+            <Only path="/people">
+              <Suspense fallback={<Loading />}>
+                <People />
+              </Suspense>
+            </Only>
+          }
+        />
+        <Route
+          path="/people/import"
+          element={
+            <Only path="/people">
+              <Suspense fallback={<Loading />}>
+                <PeopleImport />
+              </Suspense>
+            </Only>
+          }
+        />
+        <Route
+          path="/people/access"
+          element={
+            <Only path="/admin">
+              <Suspense fallback={<Loading />}>
+                <PeopleAccess />
+              </Suspense>
+            </Only>
+          }
+        />
+        <Route
+          path="/people/google-sheet"
+          element={
+            <Only path="/admin">
+              <GoogleSheet kind="people" />
+            </Only>
+          }
+        />
+        <Route
+          path="/people/:id"
+          element={
+            <Only path="/people">
+              <Suspense fallback={<Loading />}>
+                <PersonDetail />
+              </Suspense>
             </Only>
           }
         />

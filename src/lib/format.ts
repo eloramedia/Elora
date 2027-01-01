@@ -57,6 +57,7 @@ export function showCount(count: number): string {
 
 /** "video_metrics" becomes "Video metrics". */
 export function showChoice(value: string): string {
+  if (value === 'follow_up') return 'Follow-up team'
   const text = value.replaceAll('_', ' ')
   return text.charAt(0).toUpperCase() + text.slice(1)
 }

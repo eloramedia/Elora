@@ -42,7 +42,7 @@ export default function More() {
   const { profile, logOut } = useAuth()
   const theme = useTheme()
   const [error, setError] = useState<string | null>(null)
-  const items = menu.filter((item) => !item.onPhoneBar && profile && canOpen(item, profile.role))
+  const items = menu.filter((item) => !item.onPhoneBar && profile && canOpen(item, profile))
 
   return (
     <div className="space-y-6">

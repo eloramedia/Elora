@@ -21,6 +21,7 @@ const reports: Record<Role, string> = {
   finance: '/create-report',
   viewer: '/create-report',
   member: '/reports',
+  follow_up: '/people',
 }
 
 const clients: Step = {

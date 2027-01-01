@@ -1,4 +1,4 @@
-export type Role = 'admin' | 'finance' | 'member' | 'viewer'
+export type Role = 'admin' | 'finance' | 'member' | 'viewer' | 'follow_up'
 
 export interface Profile {
   id: string
@@ -6,6 +6,8 @@ export interface Profile {
   email: string | null
   role: Role
   active: boolean
+  /** May open People. Only filled in for the person who is signed in. */
+  sees_people?: boolean
 }
 
 /** A profile as the Admin page lists it. */

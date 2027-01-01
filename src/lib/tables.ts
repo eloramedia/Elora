@@ -462,7 +462,7 @@ export function canAdd(table: EntryTable, role: Role): boolean {
 }
 
 export function canChange(table: EntryTable, row: Row, { id, role }: Profile): boolean {
-  if (role === 'viewer') return false
+  if (role === 'viewer' || role === 'follow_up') return false
   if (role === 'admin') return true
   if (role === 'finance' && table.rule !== 'work') return true
   return table.rule !== 'managed' && row.created_by === id
