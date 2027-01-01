@@ -1,0 +1,101 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* Elora red, from the logo */
+  --color-brand-50: #fff1f1;
+  --color-brand-100: #ffdfe0;
+  --color-brand-200: #ffc5c6;
+  --color-brand-300: #ff9b9d;
+  --color-brand-400: #ff6064;
+  --color-brand-500: #f93036;
+  --color-brand-600: #e3141b;
+  --color-brand-700: #bf0d13;
+  --color-brand-800: #9e1015;
+  --color-brand-900: #831418;
+  --color-brand-950: #470407;
+
+  /* Elora blue, from the logo */
+  --color-blue-50: #f1f4fe;
+  --color-blue-100: #e0eafe;
+  --color-blue-200: #bccffe;
+  --color-blue-300: #93b0fb;
+  --color-blue-400: #5b9bff;
+  --color-blue-500: #3b72ee;
+  --color-blue-600: #1f55e0;
+  --color-blue-700: #173fb5;
+  --color-blue-800: #0b3d91;
+  --color-blue-900: #0c2a63;
+  --color-blue-950: #0a1c42;
+
+  --color-navy: #071d45;
+  --color-navy-dark: #04122d;
+  --color-muted: #55628a;
+
+  --shadow-soft: 0 12px 32px -12px rgb(7 29 69 / 0.18);
+
+  --animate-rise: rise 0.35s ease-out both;
+  --animate-sheet: sheet 0.3s ease-out both;
+  --animate-fade: fade 0.2s ease-out both;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes sheet {
+    from {
+      opacity: 0;
+      transform: translateY(40px);
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  /* The page behind an open dialog stays still. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+  body {
+    @apply bg-white font-sans text-navy antialiased dark:bg-navy-dark dark:text-blue-50;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-blue-600 dark:outline-blue-400;
+  }
+  ::placeholder {
+    @apply text-muted opacity-100;
+  }
+  .dark ::placeholder {
+    @apply text-blue-300;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
