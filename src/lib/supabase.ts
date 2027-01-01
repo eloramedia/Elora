@@ -9,6 +9,27 @@ function readLinkError(): boolean {
 /** True when the page was opened from an email link that has expired or was already used. */
 export const emailLinkFailed = readLinkError()
 
+type EmailLinkType = 'invite' | 'recovery'
+
+export interface EmailLink {
+  token_hash: string
+  type: EmailLinkType
+}
+
+/**
+ * Our emails carry a one-time code for this app to hand over, and not a link that Supabase uses up as soon as it
+ * is opened. Mail services open links to check them, which used up the code before the person got to it.
+ */
+function readEmailLink(): EmailLink | null {
+  const parts = new URLSearchParams(window.location.hash.slice(1))
+  const token_hash = parts.get('token_hash')
+  const type = parts.get('type')
+  return token_hash && (type === 'invite' || type === 'recovery') ? { token_hash, type } : null
+}
+
+/** Set when the page was opened from an email link whose code has not been used yet. */
+export const emailLink = readEmailLink()
+
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined
 
@@ -36,6 +57,7 @@ const messagesByCode: Record<string, string> = {
   email_not_confirmed: 'Please confirm your email first (check your inbox).',
   over_request_rate_limit: TOO_MANY,
   over_email_send_rate_limit: TOO_MANY,
+  otp_expired: 'This link has expired or was already used.',
   user_banned: 'Your account is not switched on. Ask an Elora admin to help.',
   same_password: 'Choose a password that is different from your old one.',
   weak_password: 'That password is too easy to guess. Choose a longer one.',

@@ -18,6 +18,10 @@ A private web app where Elora Media's team records events, videos, costs and tea
 
 `APP_URLS`, `SMTP_USER` and `SMTP_PASSWORD`, under Edge Functions, Secrets.
 
+## Emails from Supabase
+
+`supabase/email-templates` holds the invite and reset emails. Paste each one into Supabase under Authentication, Emails, Templates. They open the app with a one-time code, which is used only when the person presses Continue. The standard Supabase link is used up when a mail service opens it to check it.
+
 ## Netlify
 
 A change on `main` is a live release and costs credits. `[skip netlify]` in a commit message or pull request title skips it. Without that, every push to a pull request makes a free preview at `https://deploy-preview-NUMBER--elorafintrack.netlify.app`, which uses the real database.

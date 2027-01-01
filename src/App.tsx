@@ -6,6 +6,7 @@ import Message from './components/Message.tsx'
 import { Button, ErrorBox, Loading } from './components/ui.tsx'
 import { AuthProvider, useAuth } from './lib/auth.tsx'
 import { canOpen, menu } from './lib/menu.ts'
+import { emailLink } from './lib/supabase.ts'
 import Account from './pages/Account.tsx'
 import ActivityLog from './pages/ActivityLog.tsx'
 import Admin from './pages/Admin.tsx'
@@ -58,12 +59,17 @@ function Only({ path, children }: { path: string; children: ReactNode }) {
 
 function Pages() {
   const { loading } = useAuth()
+  const { pathname } = useLocation()
   if (loading) {
     return (
       <main className="flex min-h-dvh items-center justify-center">
         <Loading />
       </main>
     )
+  }
+  // If Supabase does not know the address a link should return to, it uses the home page instead.
+  if (emailLink && pathname !== '/set-password' && window.location.hash.includes('token_hash=')) {
+    return <Navigate to={`/set-password${window.location.hash}`} replace />
   }
   return (
     <Routes>
