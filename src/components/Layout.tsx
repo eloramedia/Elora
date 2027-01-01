@@ -1,10 +1,12 @@
-import { Ellipsis, LogOut, Moon } from 'lucide-react'
+import { Ellipsis, LogOut, Moon, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/auth.tsx'
 import { canOpen, menu } from '../lib/menu.ts'
+import { LookupsProvider } from '../lib/lookups.tsx'
+import { canAdd, findTable, tables } from '../lib/tables.ts'
 import { setTheme, useTheme } from '../lib/theme.ts'
-import type { Profile } from '../lib/types.ts'
+import type { Profile, Role } from '../lib/types.ts'
 import { ErrorBox, IconButton, Notice, Switch } from './ui.tsx'
 
 function Brand({ tagline = false }: { tagline?: boolean }) {
@@ -28,7 +30,7 @@ function SideMenu({ profile, onLogOut }: { profile: Profile; onLogOut: () => voi
   const theme = useTheme()
   const name = profile.full_name?.trim() || profile.email || 'My account'
   return (
-    <div className="fixed inset-y-0 left-0 hidden w-64 flex-col gap-6 overflow-y-auto bg-blue-50 px-4 py-6 lg:flex dark:bg-blue-950">
+    <div className="fixed inset-y-0 left-0 hidden w-64 flex-col gap-6 overflow-y-auto [scrollbar-width:thin] bg-blue-50 px-4 py-6 lg:flex dark:bg-blue-950">
       <div className="px-1.5">
         <Brand tagline />
       </div>
@@ -53,11 +55,7 @@ function SideMenu({ profile, onLogOut }: { profile: Profile; onLogOut: () => voi
         <div className="flex items-center gap-3 pr-2 pl-4 text-sm font-semibold text-navy/85 dark:text-blue-100">
           <Moon aria-hidden className="size-5" />
           <span className="flex-1">Dark mode</span>
-          <Switch
-            label="Dark mode"
-            checked={theme === 'dark'}
-            onChange={(dark) => setTheme(dark ? 'dark' : 'light')}
-          />
+          <Switch label="Dark mode" checked={theme === 'dark'} onChange={(dark) => setTheme(dark ? 'dark' : 'light')} />
         </div>
         <Link
           to="/account"
@@ -88,8 +86,11 @@ const phoneItems = [
   { path: '/more', label: 'More', icon: Ellipsis },
 ]
 
-function PhoneBar() {
+function PhoneBar({ role }: { role: Role }) {
   const { pathname } = useLocation()
+  // The red button adds to the list on screen, or an expense from anywhere else.
+  const here = findTable(pathname.match(/^\/entries\/([^/]+)/)?.[1])
+  const target = [here, tables[0]].find((table) => table && canAdd(table, role))
   // Pages that are not in the bar are reached through More, so More stays lit on them.
   const active =
     phoneItems.find(({ path }) => (path === '/' ? pathname === '/' : pathname.startsWith(path)))?.path ??
@@ -104,12 +105,23 @@ function PhoneBar() {
           key={path}
           to={path}
           aria-current={active === path ? 'page' : undefined}
-          className="flex h-13 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-full text-[0.6875rem] font-semibold text-muted aria-[current=page]:bg-blue-100 aria-[current=page]:font-extrabold aria-[current=page]:text-blue-700 dark:text-blue-200 dark:aria-[current=page]:bg-blue-900 dark:aria-[current=page]:text-white"
+          className="flex h-13 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-full text-[0.625rem] font-semibold min-[380px]:text-[0.6875rem] text-muted aria-[current=page]:bg-blue-100 aria-[current=page]:font-extrabold aria-[current=page]:text-blue-700 dark:text-blue-200 dark:aria-[current=page]:bg-blue-900 dark:aria-[current=page]:text-white"
         >
           <Icon aria-hidden className="size-5" />
           {label}
         </Link>
       ))}
+      {target && (
+        <Link
+          to={`/entries/${target.name}`}
+          state={{ add: true }}
+          replace={target === here}
+          aria-label={`Add ${target.one}`}
+          className="ml-1 flex size-13 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white transition hover:bg-brand-700 active:scale-[0.96]"
+        >
+          <Plus aria-hidden className="size-6" strokeWidth={2.5} />
+        </Link>
+      )}
     </nav>
   )
 }
@@ -132,9 +144,11 @@ export default function Layout({ profile }: { profile: Profile }) {
         {profile.role === 'viewer' && (
           <Notice info>You have view-only access. Ask an admin if you need to add entries.</Notice>
         )}
-        <Outlet />
+        <LookupsProvider>
+          <Outlet />
+        </LookupsProvider>
       </main>
-      <PhoneBar />
+      <PhoneBar role={profile.role} />
     </div>
   )
 }

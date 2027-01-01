@@ -1,4 +1,16 @@
-import { AlertCircle, CheckCircle2, ChevronDown, Check, Eye, EyeOff, Inbox, LoaderCircle, Search, X } from 'lucide-react'
+import {
+  AlertCircle,
+  CalendarDays,
+  CheckCircle2,
+  ChevronDown,
+  Check,
+  Eye,
+  EyeOff,
+  Inbox,
+  LoaderCircle,
+  Search,
+  X,
+} from 'lucide-react'
 import {
   createContext,
   useContext,
@@ -15,6 +27,7 @@ import {
   type ReactNode,
   type TextareaHTMLAttributes,
 } from 'react'
+import { format, parseISO, subDays } from 'date-fns'
 
 function cx(...names: (string | false | null | undefined)[]) {
   return names.filter(Boolean).join(' ')
@@ -115,25 +128,30 @@ interface FieldProps {
   optional?: boolean
   hint?: string
   error?: string
+  /** A small button on the right of the label. */
+  action?: ReactNode
   children: ReactNode
 }
 
 /** Joins a label, hint and error to the one Input, TextArea or Select inside it. */
-export function Field({ label, required = false, optional = false, hint, error, children }: FieldProps) {
+export function Field({ label, required = false, optional = false, hint, error, action, children }: FieldProps) {
   const id = useId()
   const describedBy = cx(hint && `${id}-hint`, error && `${id}-error`) || undefined
   return (
     <FieldContext value={{ id, labelId: `${id}-label`, describedBy, invalid: Boolean(error), required }}>
       <div className="min-w-0">
-        <label id={`${id}-label`} htmlFor={id} className="mb-2 block text-sm font-bold">
-          {label}
-          {required && (
-            <span aria-hidden className="text-brand-600 dark:text-brand-400">
-              {' *'}
-            </span>
-          )}
-          {optional && <span className="font-medium text-muted dark:text-blue-200"> (optional)</span>}
-        </label>
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <label id={`${id}-label`} htmlFor={id} className="block text-sm font-bold">
+            {label}
+            {required && (
+              <span aria-hidden className="text-brand-600 dark:text-brand-400">
+                {' *'}
+              </span>
+            )}
+            {optional && <span className="font-medium text-muted dark:text-blue-200"> (optional)</span>}
+          </label>
+          {action}
+        </div>
         {children}
         {hint && (
           <p id={`${id}-hint`} className="mt-2 text-sm text-muted dark:text-blue-200">
@@ -227,6 +245,152 @@ export function PasswordInput(props: Omit<InputProps, 'type' | 'trail' | 'lead' 
   )
 }
 
+/** Keeps only what belongs in a number: digits, and one dot when decimals are allowed. */
+function cleanNumber(text: string, decimals: number): string {
+  const [whole, ...rest] = text.replace(/[^\d.]/g, '').split('.')
+  const start = whole.replace(/^0+(?=\d)/, '')
+  return decimals > 0 && rest.length > 0 ? `${start}.${rest.join('').slice(0, decimals)}` : start
+}
+
+function withCommas(value: string): string {
+  const [whole, fraction] = value.split('.')
+  const grouped = whole.replace(/\B(?=(\d{3})+$)/g, ',')
+  return fraction === undefined ? grouped : `${grouped || '0'}.${fraction}`
+}
+
+interface NumberInputProps {
+  /** Plain digits, such as "20000.50". Commas are only for show. */
+  value: string
+  onChange: (value: string) => void
+  decimals?: number
+  /** A currency sign. Makes the field large, for amounts. */
+  symbol?: string
+  disabled?: boolean
+}
+
+/** A text field with the number keypad, so a mouse wheel can never change the amount. */
+export function NumberInput({ value, onChange, decimals = 0, symbol, disabled }: NumberInputProps) {
+  const [editing, setEditing] = useState(false)
+  return (
+    <Input
+      inputMode={decimals > 0 ? 'decimal' : 'numeric'}
+      autoComplete="off"
+      lead={symbol}
+      money={Boolean(symbol)}
+      disabled={disabled}
+      value={editing ? value : withCommas(value)}
+      onFocus={() => setEditing(true)}
+      onBlur={() => setEditing(false)}
+      onChange={(event) => onChange(cleanNumber(event.target.value, decimals))}
+      className={symbol ? undefined : 'text-right'}
+    />
+  )
+}
+
+const choiceLook =
+  'relative flex min-w-0 flex-1 cursor-pointer flex-col items-center justify-center rounded-2xl bg-white text-center ring-1 ring-blue-200 ring-inset has-checked:ring-2 has-checked:ring-navy has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue-600 dark:bg-navy-dark dark:ring-blue-800 dark:has-checked:ring-blue-200 dark:has-focus-visible:outline-blue-400'
+
+interface ChoicesProps {
+  value: string
+  onChange: (value: string) => void
+  options: { value: string; label: ReactNode }[]
+  className?: string
+}
+
+/** Up to five choices side by side. The arrow keys move between them. */
+export function Choices({ value, onChange, options, className = 'h-13 text-sm' }: ChoicesProps) {
+  const field = useContext(FieldContext)
+  const name = useId()
+  return (
+    <div
+      role="radiogroup"
+      aria-labelledby={field?.labelId}
+      aria-describedby={field?.describedBy}
+      className="flex gap-1.5"
+    >
+      {options.map((option) => (
+        <label
+          key={option.value}
+          className={cx(
+            choiceLook,
+            className,
+            option.value === value ? 'font-extrabold' : 'font-semibold text-muted dark:text-blue-200',
+          )}
+        >
+          <input
+            type="radio"
+            name={name}
+            value={option.value}
+            checked={option.value === value}
+            onChange={() => onChange(option.value)}
+            className="absolute inset-0 cursor-pointer opacity-0"
+          />
+          {option.label}
+        </label>
+      ))}
+    </div>
+  )
+}
+
+const RECENT_DAYS = 5
+
+interface DateFieldProps extends Omit<FieldProps, 'children' | 'action'> {
+  /** YYYY-MM-DD, or empty. */
+  value: string
+  onChange: (value: string) => void
+}
+
+/** The last five days as buttons, with a calendar for any other date. */
+export function DateField({ value, onChange, ...field }: DateFieldProps) {
+  const [days] = useState(() => {
+    const today = new Date()
+    return Array.from({ length: RECENT_DAYS }, (_, back) => format(subDays(today, back), 'yyyy-MM-dd'))
+  })
+  const [calendar, setCalendar] = useState(false)
+  const other = calendar || !days.includes(value)
+  return (
+    <Field
+      {...field}
+      action={
+        <button
+          type="button"
+          onClick={() => {
+            setCalendar(!other)
+            if (other && !days.includes(value)) onChange(days[0])
+          }}
+          className="-my-3 inline-flex min-h-11 items-center gap-1.5 rounded-full text-sm font-bold text-blue-700 dark:text-blue-300"
+        >
+          <CalendarDays aria-hidden className="size-4" />
+          {other ? 'Recent days' : 'Other date'}
+        </button>
+      }
+    >
+      {other ? (
+        <Input type="date" value={value} onChange={(event) => onChange(event.target.value)} />
+      ) : (
+        <Choices
+          value={value}
+          onChange={onChange}
+          className="h-15 font-semibold"
+          options={days.map((day, back) => ({
+            value: day,
+            label: (
+              <>
+                <span className="text-lg leading-tight font-extrabold text-navy dark:text-blue-50">
+                  {parseISO(day).getDate()}
+                </span>
+                <span className="text-[0.6875rem] text-muted dark:text-blue-200">
+                  {back === 0 ? 'Today' : back === 1 ? 'Yesterday' : format(parseISO(day), 'EEE')}
+                </span>
+              </>
+            ),
+          }))}
+        />
+      )}
+    </Field>
+  )
+}
+
 /* ---------- Switch ---------- */
 
 interface SwitchProps {
@@ -291,7 +455,12 @@ export function Select({ value, onChange, options, placeholder = 'Choose', disab
 
   function openList() {
     setQuery('')
-    setActive(Math.max(0, options.findIndex((option) => option.value === value)))
+    setActive(
+      Math.max(
+        0,
+        options.findIndex((option) => option.value === value),
+      ),
+    )
     setOpen(true)
   }
 
@@ -528,12 +697,21 @@ export function Stat({ title, value, hint, tint = 'pale', large = false, classNa
 }
 
 /** An icon on a light red or blue circle, as used beside list rows. */
-export function IconBadge({ tint = 'red', children }: { tint?: 'red' | 'blue'; children: ReactNode }) {
+export function IconBadge({
+  tint = 'red',
+  large = false,
+  children,
+}: {
+  tint?: 'red' | 'blue'
+  large?: boolean
+  children: ReactNode
+}) {
   return (
     <span
       aria-hidden
       className={cx(
-        'inline-flex size-8 shrink-0 items-center justify-center rounded-full [&>svg]:size-4',
+        'inline-flex shrink-0 items-center justify-center rounded-full font-extrabold',
+        large ? 'size-11 [&>svg]:size-5' : 'size-8 [&>svg]:size-4',
         tint === 'red'
           ? 'bg-brand-100 text-brand-700 dark:bg-brand-950 dark:text-brand-300'
           : 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-200',
@@ -588,19 +766,23 @@ interface TableProps<Row> {
   columns: Column<Row>[]
   rows: Row[]
   rowKey: (row: Row) => string | number
+  /** Buttons at the end of each row on computers. */
+  actions?: (row: Row) => ReactNode
+  /** Replaces the plain card that a phone shows for each row. */
+  phoneRow?: (row: Row) => ReactNode
 }
 
 /** A table on computers. On phones each row is a card titled with its second column. */
-export function Table<Row>({ caption, columns, rows, rowKey }: TableProps<Row>) {
+export function Table<Row>({ caption, columns, rows, rowKey, actions, phoneRow }: TableProps<Row>) {
   const title = columns[1] ?? columns[0]
   const details = columns.filter((column) => column !== title)
   return (
     <>
-      <div className="hidden overflow-x-auto sm:block">
+      <div className="hidden overflow-x-auto md:block">
         <table className="w-full text-left text-sm">
           <caption className="sr-only">{caption}</caption>
           <thead>
-            <tr className="border-b border-blue-200 dark:border-blue-800">
+            <tr className="[&>th]:bg-blue-50 [&>th:first-child]:rounded-l-2xl [&>th:last-child]:rounded-r-2xl dark:[&>th]:bg-blue-950">
               {columns.map((column) => (
                 <th
                   key={column.header}
@@ -610,6 +792,11 @@ export function Table<Row>({ caption, columns, rows, rowKey }: TableProps<Row>) 
                   {column.header}
                 </th>
               ))}
+              {actions && (
+                <th scope="col" className="px-3 py-3">
+                  <span className="sr-only">Actions</span>
+                </th>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -626,26 +813,31 @@ export function Table<Row>({ caption, columns, rows, rowKey }: TableProps<Row>) 
                     {column.cell(row)}
                   </td>
                 ))}
+                {actions && <td className="px-3 py-2">{actions(row)}</td>}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
 
-      <ul aria-label={caption} className="divide-y divide-blue-100 sm:hidden dark:divide-blue-900">
-        {rows.map((row) => (
-          <li key={rowKey(row)} className="py-4 first:pt-0 last:pb-0">
-            <p className="font-bold">{title.cell(row)}</p>
-            <dl className="mt-2 space-y-1.5 text-sm">
-              {details.map((column) => (
-                <div key={column.header} className="flex items-center justify-between gap-4">
-                  <dt className="text-muted dark:text-blue-200">{column.header}</dt>
-                  <dd className={cx('text-right font-bold', column.numeric && 'tabular-nums')}>{column.cell(row)}</dd>
-                </div>
-              ))}
-            </dl>
-          </li>
-        ))}
+      <ul aria-label={caption} className="divide-y divide-blue-100 md:hidden dark:divide-blue-900">
+        {rows.map((row) =>
+          phoneRow ? (
+            <li key={rowKey(row)}>{phoneRow(row)}</li>
+          ) : (
+            <li key={rowKey(row)} className="py-4 first:pt-0 last:pb-0">
+              <p className="font-bold">{title.cell(row)}</p>
+              <dl className="mt-2 space-y-1.5 text-sm">
+                {details.map((column) => (
+                  <div key={column.header} className="flex items-center justify-between gap-4">
+                    <dt className="text-muted dark:text-blue-200">{column.header}</dt>
+                    <dd className={cx('text-right font-bold', column.numeric && 'tabular-nums')}>{column.cell(row)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </li>
+          ),
+        )}
       </ul>
     </>
   )
@@ -660,13 +852,15 @@ interface ModalProps {
   dirty?: boolean
   /** When given, the dialog is a form and a submit button in the footer calls this. */
   onSubmit?: () => void
+  /** Keeps the dialog open while something is being saved. */
+  locked?: boolean
   /** Stays fixed at the bottom. `close` runs the same check as the X button. */
   footer?: (close: () => void) => ReactNode
   children: ReactNode
 }
 
 /** Show it by rendering it, and close it by removing it. */
-export function Modal({ title, onClose, dirty = false, onSubmit, footer, children }: ModalProps) {
+export function Modal({ title, onClose, dirty = false, onSubmit, locked = false, footer, children }: ModalProps) {
   const titleId = useId()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
@@ -688,6 +882,7 @@ export function Modal({ title, onClose, dirty = false, onSubmit, footer, childre
   }, [])
 
   function requestClose() {
+    if (locked) return
     if (dirty) setAsking(true)
     else onClose()
   }
@@ -695,6 +890,8 @@ export function Modal({ title, onClose, dirty = false, onSubmit, footer, childre
   const Panel = onSubmit ? 'form' : 'div'
   const panelProps = onSubmit
     ? {
+        // Each form shows its own messages beside the fields.
+        noValidate: true,
         onSubmit: (event: FormEvent) => {
           event.preventDefault()
           event.stopPropagation()
@@ -732,7 +929,10 @@ export function Modal({ title, onClose, dirty = false, onSubmit, footer, childre
       }}
       className="m-0 h-dvh max-h-none w-full max-w-none flex-col justify-end bg-transparent p-0 text-navy backdrop:animate-fade backdrop:bg-blue-200/90 open:flex sm:items-center sm:justify-center sm:p-6 dark:text-blue-50 dark:backdrop:bg-black/70"
     >
-      <div aria-hidden className="mx-5 h-3 shrink-0 animate-sheet rounded-t-3xl bg-blue-100 sm:hidden dark:bg-blue-900" />
+      <div
+        aria-hidden
+        className="mx-5 h-3 shrink-0 animate-sheet rounded-t-3xl bg-blue-100 sm:hidden dark:bg-blue-900"
+      />
       <Panel
         {...panelProps}
         className="flex max-h-[92dvh] min-h-0 w-full animate-sheet flex-col overflow-hidden rounded-t-4xl bg-white shadow-soft sm:max-w-lg sm:rounded-4xl dark:bg-navy-dark dark:ring-1 dark:ring-blue-900"
@@ -779,6 +979,7 @@ export function ConfirmDialog({ title, message, action, busy, onConfirm, onCance
     <Modal
       title={title}
       onClose={onCancel}
+      locked={busy}
       footer={(close) => (
         <>
           <Button variant="secondary" onClick={close} className="flex-1">
@@ -801,23 +1002,28 @@ interface PageHeaderProps {
   title: string
   subtitle?: string
   actions?: ReactNode
+  /** For pages that place their buttons elsewhere on phones. */
+  actionsOnComputer?: boolean
 }
 
-export function PageHeader({ title, subtitle, actions }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, actions, actionsOnComputer = false }: PageHeaderProps) {
   return (
     <header className="flex animate-rise flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
         <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h1>
         {subtitle && <p className="mt-2 text-muted dark:text-blue-200">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
+      {actions && <div className={cx('flex-wrap gap-3', actionsOnComputer ? 'hidden md:flex' : 'flex')}>{actions}</div>}
     </header>
   )
 }
 
 export function Loading() {
   return (
-    <p role="status" className="flex items-center justify-center gap-3 py-10 font-semibold text-muted dark:text-blue-200">
+    <p
+      role="status"
+      className="flex items-center justify-center gap-3 py-10 font-semibold text-muted dark:text-blue-200"
+    >
       <LoaderCircle aria-hidden className="size-6 animate-spin text-brand-600 dark:text-brand-400" />
       Loading…
     </p>

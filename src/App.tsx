@@ -8,11 +8,13 @@ import { AuthProvider, useAuth } from './lib/auth.tsx'
 import { canOpen, menu } from './lib/menu.ts'
 import ComingLater from './pages/ComingLater.tsx'
 import Dashboard from './pages/Dashboard.tsx'
+import Entries from './pages/Entries.tsx'
 import Login from './pages/Login.tsx'
 import More from './pages/More.tsx'
 import NoAccess from './pages/NoAccess.tsx'
 import NotFound from './pages/NotFound.tsx'
 import SetPassword from './pages/SetPassword.tsx'
+import TablePage from './pages/TablePage.tsx'
 import Welcome from './pages/Welcome.tsx'
 
 /** Lets in only people who are signed in, have set a password and are switched on. */
@@ -59,7 +61,8 @@ function Pages() {
       <Route path="/set-password" element={<SetPassword />} />
       <Route element={<SignedIn />}>
         <Route index element={<Dashboard />} />
-        <Route path="/entries" element={<ComingLater title="Entries" stage={3} />} />
+        <Route path="/entries" element={<Entries />} />
+        <Route path="/entries/:table" element={<TablePage />} />
         <Route path="/reports" element={<ComingLater title="Reports" stage={6} />} />
         <Route
           path="/create-report"
