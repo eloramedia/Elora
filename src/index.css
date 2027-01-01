@@ -66,7 +66,7 @@
   &::after {
     content: '';
     position: absolute;
-    inset: -2px 0;
+    inset: min(0px, (100% - 44px) / 2) 0;
   }
 }
 
@@ -81,6 +81,22 @@
 }
 
 @layer base {
+  /* Everything is measured from this, so phones get a more compact app. Small print shrinks less, to stay readable. */
+  @media screen and (max-width: 639px), screen and (max-height: 500px) and (pointer: coarse) {
+    html {
+      --text-xs: 0.8125rem;
+      --text-sm: 0.9286rem;
+      font-size: 87.5%;
+    }
+    /* iPhones zoom in on a field with smaller text. */
+    @supports (-webkit-touch-callout: none) {
+      input,
+      select,
+      textarea {
+        font-size: 16px !important;
+      }
+    }
+  }
   /* Bold is for headings only. */
   strong,
   b {

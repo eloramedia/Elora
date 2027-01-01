@@ -144,7 +144,7 @@ function PhoneBar({ profile }: { profile: Profile }) {
             key={path}
             to={path}
             aria-current={active === path ? 'page' : undefined}
-            className="group flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[0.625rem] font-medium text-muted aria-[current=page]:text-blue-700 dark:text-blue-200 dark:aria-[current=page]:text-white"
+            className="group flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-muted aria-[current=page]:text-blue-700 dark:text-blue-200 dark:aria-[current=page]:text-white"
           >
             <span className="flex h-6 w-11 items-center justify-center rounded-full transition-colors group-aria-[current=page]:bg-blue-100 dark:group-aria-[current=page]:bg-blue-900">
               <Icon aria-hidden className="size-4.5" />
