@@ -1,0 +1,314 @@
+import { CalendarX } from 'lucide-react'
+import { useState, type ComponentProps } from 'react'
+import { useParams } from 'react-router-dom'
+import BackLink from '../components/BackLink.tsx'
+import CellValue from '../components/CellValue.tsx'
+import EntryLine from '../components/EntryLine.tsx'
+import Message from '../components/Message.tsx'
+import ReportButtons from '../components/ReportButtons.tsx'
+import { PrintedReport } from '../components/ReportPaper.tsx'
+import Section from '../components/Section.tsx'
+import { ErrorBox, PageHeader, Stat, StatusLabel, Table } from '../components/ui.tsx'
+import Waiting from '../components/Waiting.tsx'
+import { useAuth } from '../lib/auth.tsx'
+import { payTotal, sumOf, totalCosts, unpaidJobs } from '../lib/calc.ts'
+import { useBooks } from '../lib/data.ts'
+import { showChoice, showCount, showDate, showDay, showMoney } from '../lib/format.ts'
+import { eventReport } from '../lib/reportData.ts'
+import { choiceIcons, fieldOf, findTable, type EntryTable } from '../lib/tables.ts'
+import type { Row } from '../lib/types.ts'
+
+const SOURCES = [
+  'events',
+  'assignments',
+  'expenses',
+  'purchases',
+  'logistics',
+  'records',
+  'video_metrics',
+  'event_profit',
+] as const
+
+const COUNTS = ['views', 'likes', 'comments', 'shares'] as const
+
+export default function EventDetail() {
+  const { id } = useParams()
+  const { profile, settings } = useAuth()
+  const { data, error, retry } = useBooks(SOURCES)
+  const [problem, setProblem] = useState<string | null>(null)
+  const back = <BackLink to="/entries/events" label="Events" />
+
+  if (!data || !profile) {
+    return (
+      <>
+        {back}
+        <Waiting error={error} retry={retry} />
+      </>
+    )
+  }
+  const event = data.events.find((row) => row.id === id)
+  const profit = data.event_profit.find((row) => row.event_id === id)
+  if (!event || !profit) return <Message icon={CalendarX} title="Event not found." text="It may have been deleted." />
+
+  const { lookups } = data
+  const member = profile.role === 'member'
+  const money = (amount: number) => showMoney(amount, settings)
+  const mine = (rows: Row[], date: string) =>
+    rows.filter((row) => row.event_id === id).sort((a, b) => String(b[date] ?? '').localeCompare(String(a[date] ?? '')))
+  const jobs = mine(data.assignments, 'date_done')
+  const videos = mine(data.records, 'delivery_date')
+  const title = String(event.title)
+  const report = eventReport(
+    data,
+    { ...profit, location: event.location as string | null },
+    { title },
+    { settings, nameOf: lookups.nameOf, madeBy: profile.full_name ?? undefined },
+    member,
+  )
+
+  /** A list linked to this event, with some of the columns it has on the Entries pages. */
+  function linked(
+    table: EntryTable,
+    heading: string,
+    rows: Row[],
+    names: string[],
+    phone: (row: Row) => ComponentProps<typeof EntryLine>,
+    headers: Record<string, string> = {},
+  ) {
+    const amount = table.fields.find((field) => field.kind === 'money')!
+    return (
+      <Section title={heading} aside={`${showCount(rows.length)} · ${money(sumOf(rows, (row) => row[amount.name]))}`}>
+        {member && <p className="mb-3 text-sm text-muted dark:text-blue-200">Showing only your own entries.</p>}
+        {rows.length === 0 ? (
+          <p className="text-muted dark:text-blue-200">None linked to this event.</p>
+        ) : (
+          <Table
+            caption={heading}
+            rows={rows}
+            rowKey={(row) => row.id}
+            columns={names.map((name) => {
+              const field = fieldOf(table, name)
+              return {
+                header: headers[name] ?? field.heading ?? field.label,
+                numeric: field.kind === 'money' || field.kind === 'decimal',
+                cell: (row: Row) => <CellValue field={field} row={row} lookups={lookups} onProblem={setProblem} />,
+              }
+            })}
+            phoneRow={(row) => (
+              <div className="py-3.5">
+                <EntryLine {...phone(row)} />
+              </div>
+            )}
+          />
+        )}
+      </Section>
+    )
+  }
+
+  const personName = (who: Row[string]) => (who ? lookups.nameOf('person', String(who)) : undefined)
+  const join = (...parts: unknown[]) => parts.filter(Boolean).join(' · ')
+  const icon = (name: string) => {
+    const Icon = choiceIcons[name]
+    return <Icon />
+  }
+  const Bag = findTable('purchases')!.icon
+
+  return (
+    <>
+      <div className="space-y-6 print:hidden">
+        <div>
+          {back}
+          <PageHeader
+            title={title}
+            subtitle={join(
+              showDate(String(event.event_date)),
+              event.client_id && lookups.nameOf('client', String(event.client_id)),
+              event.location,
+            )}
+          />
+          {event.notes && <p className="mt-3 break-words whitespace-pre-wrap">{event.notes}</p>}
+        </div>
+        <ReportButtons report={report} />
+        {problem && <ErrorBox>{problem}</ErrorBox>}
+        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-3.5">
+          <Stat title="Fee charged" value={money(Number(event.fee_charged))} className={member ? 'col-span-2' : ''} />
+          {!member && (
+            <>
+              <Stat title="Total costs" value={money(totalCosts(profit))} />
+              <Stat
+                tint="red"
+                title="Team pay"
+                value={money(payTotal(jobs))}
+                hint={`${money(payTotal(unpaidJobs(jobs)))} still owed`}
+                className="col-span-2 lg:col-span-1"
+              />
+              <Stat
+                tint="blue"
+                title="Profit"
+                value={money(profit.profit)}
+                hint="Fee minus all linked costs"
+                className="order-first col-span-2 lg:order-none lg:col-span-1"
+              />
+            </>
+          )}
+        </div>
+
+        {linked(
+          findTable('assignments')!,
+          'Who worked on it',
+          jobs,
+          ['team_member_id', 'job_role', 'date_done', 'hours_worked', 'pay_amount', 'pay_status', 'task_description'],
+          (job) => {
+            const name = personName(job.team_member_id) ?? '—'
+            return {
+              badge: name[0].toUpperCase(),
+              tint: 'blue',
+              title: name,
+              line: join(
+                showChoice(String(job.job_role)),
+                job.hours_worked && `${showCount(Number(job.hours_worked))} hours`,
+                job.task_description,
+              ),
+              amount: money(Number(job.pay_amount)),
+              status: String(job.pay_status),
+            }
+          },
+          {
+            date_done: 'Date',
+            hours_worked: 'Hours',
+            pay_amount: 'Pay',
+            pay_status: 'Status',
+            task_description: 'Task',
+          },
+        )}
+        <div className="grid items-start gap-5 min-[1500px]:grid-cols-2">
+          {linked(
+            findTable('expenses')!,
+            'Expenses',
+            mine(data.expenses, 'date'),
+            ['date', 'category', 'amount', 'paid_by', 'notes'],
+            (row) => ({
+              badge: icon(String(row.category)),
+              title: showChoice(String(row.category)),
+              line: join(showDay(String(row.date)), personName(row.paid_by), row.notes),
+              amount: money(Number(row.amount)),
+            }),
+          )}
+          <div className="min-w-0 space-y-5">
+            {linked(
+              findTable('purchases')!,
+              'Purchases',
+              mine(data.purchases, 'purchase_date'),
+              ['purchase_date', 'item', 'vendor', 'cost', 'assigned_to'],
+              (row) => ({
+                badge: <Bag />,
+                title: row.item,
+                line: join(showDay(String(row.purchase_date)), row.vendor, personName(row.assigned_to)),
+                amount: money(Number(row.cost)),
+              }),
+              { purchase_date: 'Date' },
+            )}
+            {linked(
+              findTable('logistics')!,
+              'Logistics',
+              mine(data.logistics, 'date'),
+              ['date', 'type', 'amount', 'description'],
+              (row) => ({
+                badge: icon(String(row.type)),
+                title: showChoice(String(row.type)),
+                line: join(showDay(String(row.date)), row.description),
+                amount: money(Number(row.amount)),
+              }),
+            )}
+          </div>
+        </div>
+
+        <Section title="Videos and metrics" aside={showCount(videos.length)}>
+          {videos.length === 0 ? (
+            <p className="text-muted dark:text-blue-200">None linked to this event.</p>
+          ) : (
+            <div className="grid items-start gap-4 min-[1500px]:grid-cols-2">
+              {videos.map((video) => {
+                const checks = data.video_metrics
+                  .filter((check) => check.record_id === video.id)
+                  .sort((a, b) => String(b.date_checked).localeCompare(String(a.date_checked)))
+                return (
+                  <article
+                    key={video.id}
+                    className="min-w-0 rounded-3xl border border-blue-100 p-4 dark:border-blue-900"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h3 className="font-extrabold break-words">{video.title}</h3>
+                        <p className="text-sm text-muted dark:text-blue-200">
+                          {join(
+                            video.duration_minutes && `${showCount(Number(video.duration_minutes))} min`,
+                            video.delivery_date
+                              ? `delivered ${showDate(String(video.delivery_date))}`
+                              : 'not delivered yet',
+                          )}
+                        </p>
+                      </div>
+                      <StatusLabel status={String(video.status)} />
+                    </div>
+                    {checks.length === 0 ? (
+                      <p className="mt-3 text-sm text-muted dark:text-blue-200">No video metrics yet.</p>
+                    ) : (
+                      <div className="mt-3 overflow-x-auto">
+                        <table className="w-full text-left text-sm">
+                          <caption className="sr-only">Video metrics for {video.title}</caption>
+                          <thead>
+                            <tr className="text-muted dark:text-blue-200">
+                              <th scope="col" className="py-2 pr-3">
+                                Platform
+                              </th>
+                              <th scope="col" className="py-2 pr-3">
+                                Checked
+                              </th>
+                              {COUNTS.map((count) => (
+                                <th key={count} scope="col" className="py-2 pl-3 text-right">
+                                  {showChoice(count)}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {checks.map((check) => (
+                              <tr key={check.id} className="border-t border-blue-100 dark:border-blue-900">
+                                <td className="pr-3">
+                                  {check.video_url ? (
+                                    <a
+                                      href={String(check.video_url)}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex min-h-11 items-center font-bold text-blue-700 underline underline-offset-4 dark:text-blue-300"
+                                    >
+                                      {check.platform}
+                                    </a>
+                                  ) : (
+                                    <span className="inline-flex min-h-11 items-center">{check.platform}</span>
+                                  )}
+                                </td>
+                                <td className="pr-3 whitespace-nowrap">{showDate(String(check.date_checked))}</td>
+                                {COUNTS.map((count) => (
+                                  <td key={count} className="pl-3 text-right font-bold tabular-nums">
+                                    {showCount(Number(check[count]))}
+                                  </td>
+                                ))}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </article>
+                )
+              })}
+            </div>
+          )}
+        </Section>
+      </div>
+      <PrintedReport report={report} />
+    </>
+  )
+}

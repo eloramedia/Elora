@@ -18,7 +18,7 @@ import {
   StatusLabel,
 } from '../components/ui.tsx'
 import { useAuth } from '../lib/auth.tsx'
-import { loadAll } from '../lib/data.ts'
+import { loadAll } from '../lib/load.ts'
 import { showChoice, showDate, showMoney } from '../lib/format.ts'
 import { personName } from '../lib/lookups.tsx'
 import { friendlyError, manageTeam, NO_PERMISSION, supabase } from '../lib/supabase.ts'

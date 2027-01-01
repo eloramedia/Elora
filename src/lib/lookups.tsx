@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
-import { loadAll } from './data.ts'
+import { loadAll } from './load.ts'
 
 export interface Person {
   id: string

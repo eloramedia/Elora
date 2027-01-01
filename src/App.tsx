@@ -10,14 +10,19 @@ import Account from './pages/Account.tsx'
 import ActivityLog from './pages/ActivityLog.tsx'
 import Admin from './pages/Admin.tsx'
 import ComingLater from './pages/ComingLater.tsx'
+import CreateReport from './pages/CreateReport.tsx'
 import Dashboard from './pages/Dashboard.tsx'
 import Entries from './pages/Entries.tsx'
+import EventDetail from './pages/EventDetail.tsx'
 import Login from './pages/Login.tsx'
 import More from './pages/More.tsx'
 import NoAccess from './pages/NoAccess.tsx'
 import NotFound from './pages/NotFound.tsx'
+import Profit from './pages/Profit.tsx'
+import Reports from './pages/Reports.tsx'
 import SetPassword from './pages/SetPassword.tsx'
 import TablePage from './pages/TablePage.tsx'
+import TeamPay from './pages/TeamPay.tsx'
 import Welcome from './pages/Welcome.tsx'
 
 /** Lets in only people who are signed in, have set a password and are switched on. */
@@ -66,21 +71,22 @@ function Pages() {
         <Route index element={<Dashboard />} />
         <Route path="/entries" element={<Entries />} />
         <Route path="/entries/:table" element={<TablePage />} />
-        <Route path="/reports" element={<ComingLater title="Reports" stage={6} />} />
+        <Route path="/reports" element={<Reports />} />
         <Route
           path="/create-report"
           element={
             <Only path="/create-report">
-              <ComingLater title="Create report" stage={6} />
+              <CreateReport />
             </Only>
           }
         />
-        <Route path="/team" element={<ComingLater title="Team pay" stage={5} />} />
+        <Route path="/events/:id" element={<EventDetail />} />
+        <Route path="/team" element={<TeamPay />} />
         <Route
           path="/profit"
           element={
             <Only path="/profit">
-              <ComingLater title="Profit per event" stage={5} />
+              <Profit />
             </Only>
           }
         />

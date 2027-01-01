@@ -30,7 +30,7 @@ function SideMenu({ profile, onLogOut }: { profile: Profile; onLogOut: () => voi
   const theme = useTheme()
   const name = profile.full_name?.trim() || profile.email || 'My account'
   return (
-    <div className="fixed inset-y-0 left-0 hidden w-64 flex-col gap-6 overflow-y-auto [scrollbar-width:thin] bg-blue-50 px-4 py-6 lg:flex dark:bg-blue-950">
+    <div className="fixed inset-y-0 left-0 hidden w-64 flex-col print:hidden! gap-6 overflow-y-auto [scrollbar-width:thin] bg-blue-50 px-4 py-6 lg:flex dark:bg-blue-950">
       <div className="px-1.5">
         <Brand tagline />
       </div>
@@ -98,7 +98,7 @@ function PhoneBar({ role }: { role: Role }) {
   return (
     <nav
       aria-label="Main menu"
-      className="fixed inset-x-3 bottom-[max(1rem,env(safe-area-inset-bottom))] z-10 mx-auto flex h-17 max-w-md items-center gap-0.5 rounded-full border border-blue-200 bg-white px-2 shadow-soft lg:hidden dark:border-blue-800 dark:bg-blue-950"
+      className="fixed inset-x-3 bottom-[max(1rem,env(safe-area-inset-bottom))] z-10 mx-auto flex h-17 max-w-md items-center gap-0.5 rounded-full border border-blue-200 bg-white px-2 shadow-soft lg:hidden print:hidden dark:border-blue-800 dark:bg-blue-950"
     >
       {phoneItems.map(({ path, label, icon: Icon }) => (
         <Link
@@ -131,18 +131,20 @@ export default function Layout({ profile }: { profile: Profile }) {
   const [error, setError] = useState<string | null>(null)
   const onLogOut = async () => setError(await logOut())
   return (
-    <div className="lg:pl-64">
+    <div className="lg:pl-64 print:p-0!">
       <SideMenu profile={profile} onLogOut={onLogOut} />
-      <header className="flex items-center justify-between gap-3 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] lg:hidden">
+      <header className="print:hidden flex items-center justify-between gap-3 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] lg:hidden">
         <Brand />
         <IconButton label="Log out" onClick={onLogOut}>
           <LogOut aria-hidden className="size-5" />
         </IconButton>
       </header>
-      <main className="mx-auto max-w-7xl space-y-6 px-5 pt-6 pb-32 lg:px-10 lg:pt-9 lg:pb-12">
+      <main className="print:max-w-none print:p-0! mx-auto max-w-7xl space-y-6 px-5 pt-6 pb-32 lg:px-10 lg:pt-9 lg:pb-12">
         {error && <ErrorBox>{error}</ErrorBox>}
         {profile.role === 'viewer' && (
-          <Notice info>You have view-only access. Ask an admin if you need to add entries.</Notice>
+          <div className="print:hidden">
+            <Notice info>You have view-only access. Ask an admin if you need to add entries.</Notice>
+          </div>
         )}
         <LookupsProvider>
           <Outlet />

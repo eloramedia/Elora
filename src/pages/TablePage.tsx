@@ -1,27 +1,29 @@
-import { addMonths, format } from 'date-fns'
-import { ChevronLeft, ChevronRight, ExternalLink, Eye, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { format } from 'date-fns'
+import { ChevronRight, ExternalLink, Eye, FileSpreadsheet, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import BackLink from '../components/BackLink.tsx'
 import CellValue, { cellText } from '../components/CellValue.tsx'
+import EntryLine from '../components/EntryLine.tsx'
+import MonthSwitch from '../components/MonthSwitch.tsx'
 import RowForm from '../components/RowForm.tsx'
 import {
   Button,
   ConfirmDialog,
   Empty,
   ErrorBox,
-  IconBadge,
   IconButton,
   Loading,
   Notice,
   PageHeader,
-  StatusLabel,
   Table,
 } from '../components/ui.tsx'
 import { useAuth } from '../lib/auth.tsx'
-import { loadAll, monthlySubscriptionCost, sumOf } from '../lib/data.ts'
+import { activePlans, monthlySubscriptionCost, sumOf } from '../lib/calc.ts'
+import { saveCsv, type CsvValue } from '../lib/files.ts'
 import { showChoice, showCount, showDate, showDay, showMoney } from '../lib/format.ts'
-import { useLookups } from '../lib/lookups.tsx'
+import { loadAll } from '../lib/load.ts'
+import { useLookups, type Lookups } from '../lib/lookups.tsx'
 import { openReceipt, removeReceipt } from '../lib/receipts.ts'
 import { friendlyError, supabase } from '../lib/supabase.ts'
 import {
@@ -46,26 +48,6 @@ export default function TablePage() {
   if (!table || !profile) return <NotFound />
   // A new key starts every list fresh, without the last list's search or month.
   return <EntryList key={table.name} table={table} profile={profile} />
-}
-
-function MonthSwitch({ month, onChange }: { month: Date; onChange: (month: Date) => void }) {
-  return (
-    <div className="flex items-center gap-3">
-      <IconButton label="Previous month" onClick={() => onChange(addMonths(month, -1))}>
-        <ChevronLeft aria-hidden className="size-5" />
-      </IconButton>
-      <p aria-live="polite" className="min-w-14 text-left">
-        <span className="block text-xs leading-none font-extrabold">{format(month, 'yyyy')}</span>
-        <span aria-hidden className="block text-3xl leading-tight font-extrabold tracking-tight">
-          {format(month, 'MMM')}
-        </span>
-        <span className="sr-only">{format(month, 'MMMM')}</span>
-      </p>
-      <IconButton label="Next month" onClick={() => onChange(addMonths(month, 1))}>
-        <ChevronRight aria-hidden className="size-5" />
-      </IconButton>
-    </div>
-  )
 }
 
 function Total({ label, amount }: { label: string; amount: string }) {
@@ -95,6 +77,8 @@ function EntryList({ table, profile }: { table: EntryTable; profile: Profile }) 
   const [notice, setNotice] = useState<string | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
 
+  const isEvents = table.name === 'events'
+  const mayExport = profile.role === 'admin' || profile.role === 'finance'
   const mayAdd = canAdd(table, profile.role)
   // The red button on phones asks for the form this way, from any page.
   const adding = mayAdd && (state as { add?: boolean } | null)?.add === true
@@ -222,22 +206,33 @@ function EntryList({ table, profile }: { table: EntryTable; profile: Profile }) 
             rows={visible}
             rowKey={(row) => row.id}
             actions={
-              rows.some((row) => canChange(table, row, profile))
-                ? (row) =>
-                    canChange(table, row, profile) && (
-                      <div className="flex justify-end gap-1.5">
-                        <IconButton label="Edit" onClick={() => setEditing(row)}>
-                          <Pencil aria-hidden className="size-4.5" />
-                        </IconButton>
-                        <IconButton
-                          label="Delete"
-                          onClick={() => setDeleting(row)}
-                          className="text-brand-700! dark:text-brand-300!"
+              isEvents || rows.some((row) => canChange(table, row, profile))
+                ? (row) => (
+                    <div className="flex items-center justify-end gap-1.5">
+                      {isEvents && (
+                        <Link
+                          to={`/events/${row.id}`}
+                          className="inline-flex min-h-11 items-center px-3 font-bold text-blue-700 underline-offset-4 hover:underline dark:text-blue-300"
                         >
-                          <Trash2 aria-hidden className="size-4.5" />
-                        </IconButton>
-                      </div>
-                    )
+                          Details
+                        </Link>
+                      )}
+                      {canChange(table, row, profile) && (
+                        <>
+                          <IconButton label="Edit" onClick={() => setEditing(row)}>
+                            <Pencil aria-hidden className="size-4.5" />
+                          </IconButton>
+                          <IconButton
+                            label="Delete"
+                            onClick={() => setDeleting(row)}
+                            className="text-brand-700! dark:text-brand-300!"
+                          >
+                            <Trash2 aria-hidden className="size-4.5" />
+                          </IconButton>
+                        </>
+                      )}
+                    </div>
+                  )
                 : undefined
             }
             phoneRow={(row) => (
@@ -268,7 +263,16 @@ function EntryList({ table, profile }: { table: EntryTable; profile: Profile }) 
     content = <Loading />
   }
 
-  const activePlans = (rows ?? []).filter((row) => row.status === 'active').length
+  function exportCsv() {
+    const fields = table.fields
+    const names = fields.map(({ name }) => (name === 'record_id' ? 'video' : name.replace(/_id$/, '')))
+    saveCsv(
+      `elora-${table.name.replaceAll('_', '-')}`,
+      names,
+      found.map((row) => fields.map((field) => csvValue(field, row, lookups))),
+    )
+  }
+
   const addLabel = `Add ${table.one}`
   const plus = <Plus aria-hidden className="size-5" />
 
@@ -346,12 +350,28 @@ function EntryList({ table, profile }: { table: EntryTable; profile: Profile }) 
             {shown}
           </p>
         )}
+        {mayExport && found.length > 0 && (
+          <Button
+            variant="secondary"
+            icon={<FileSpreadsheet aria-hidden className="size-4.5" />}
+            onClick={exportCsv}
+            className="min-h-11! px-4! text-sm! md:order-3"
+          >
+            Export CSV
+          </Button>
+        )}
         {rows && !wanted && table.total && (
-          <Total label={table.total.label} amount={showMoney(sumOf(found, table.total.field), settings)} />
+          <Total
+            label={table.total.label}
+            amount={showMoney(
+              sumOf(found, (row) => row[table.total!.field]),
+              settings,
+            )}
+          />
         )}
         {rows && !wanted && table.name === 'subscriptions' && (
           <Total
-            label={`${activePlans} active, monthly cost`}
+            label={`${activePlans(rows).length} active, monthly cost`}
             amount={showMoney(monthlySubscriptionCost(rows), settings)}
           />
         )}
@@ -383,6 +403,25 @@ function EntryList({ table, profile }: { table: EntryTable; profile: Profile }) 
       )}
     </>
   )
+}
+
+/** Names instead of ids, and plain dates and amounts that a spreadsheet can work with. */
+function csvValue(field: EntryTable['fields'][number], row: Row, lookups: Lookups): CsvValue {
+  const value = row[field.name]
+  if (value === null || value === undefined) return null
+  switch (field.kind) {
+    case 'money':
+    case 'decimal':
+    case 'count':
+      return Number(value)
+    case 'person':
+    case 'event':
+    case 'client':
+    case 'video':
+      return lookups.nameOf(field.kind, String(value)) ?? null
+    default:
+      return value
+  }
 }
 
 function VideoLink({ url }: { url: Row[string] }) {
@@ -455,19 +494,16 @@ function PhoneRow(props: PhoneRowProps) {
         type="button"
         aria-expanded={open}
         onClick={onToggle}
-        className="flex min-h-16 w-full items-center gap-3 py-3.5 text-left"
+        className="flex min-h-16 w-full items-center gap-3 py-3.5"
       >
-        <IconBadge tint={person ? 'blue' : table.tint} large>
-          {person ? title[0].toUpperCase() : <Icon />}
-        </IconBadge>
-        <span className="min-w-0 flex-1">
-          <span className="line-clamp-2 font-bold break-words">{title}</span>
-          <span className="mt-0.5 line-clamp-2 text-sm break-words text-muted dark:text-blue-200">{line}</span>
-        </span>
-        <span className="flex shrink-0 flex-col items-end gap-1">
-          {amount && <span className="text-[0.9375rem] font-extrabold tabular-nums">{amount}</span>}
-          {phone.status && <StatusLabel status={String(row[phone.status])} />}
-        </span>
+        <EntryLine
+          badge={person ? title[0].toUpperCase() : <Icon />}
+          tint={person ? 'blue' : table.tint}
+          title={title}
+          line={line}
+          amount={amount}
+          status={phone.status && String(row[phone.status])}
+        />
         <ChevronRight
           aria-hidden
           className={`size-4.5 shrink-0 text-muted transition-transform dark:text-blue-200 ${open ? 'rotate-90' : ''}`}
@@ -489,8 +525,16 @@ function PhoneRow(props: PhoneRowProps) {
               )
             })}
           </dl>
-          {(receipt || link || mayChange) && (
+          {(receipt || link || mayChange || table.name === 'events') && (
             <div className="mt-4 flex gap-2">
+              {table.name === 'events' && (
+                <Link
+                  to={`/events/${row.id}`}
+                  className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-blue-100 px-3 text-sm font-bold text-blue-700 dark:bg-blue-900 dark:text-blue-100"
+                >
+                  Details
+                </Link>
+              )}
               {receipt && (
                 <Button
                   variant="soft"
