@@ -46,7 +46,7 @@ function Setting({ label, help, children }: { label: string; help: ReactNode; ch
   return (
     <div className="flex items-start justify-between gap-4 py-3.5">
       <div className="min-w-0">
-        <p className="font-bold">{label}</p>
+        <p className="font-medium">{label}</p>
         <p className="mt-0.5 text-sm text-muted dark:text-blue-200">{help}</p>
       </div>
       {children}
@@ -104,7 +104,7 @@ function Settings({ role }: { role: Role }) {
                   : 'This browser cannot show alerts when the app is closed. Try Chrome or Edge, or install the app. '}
                 <Link
                   to="/install"
-                  className="inline-flex min-h-11 items-center font-bold text-blue-700 underline underline-offset-4 dark:text-blue-300"
+                  className="inline-flex min-h-11 items-center font-medium text-blue-700 underline underline-offset-4 dark:text-blue-300"
                 >
                   How to install
                 </Link>
@@ -145,7 +145,7 @@ function Settings({ role }: { role: Role }) {
           {result && (result.ok ? <Notice>{result.text}</Notice> : <ErrorBox>{result.text}</ErrorBox>)}
         </div>
         <div className="pt-4">
-          <p className="font-bold">What you are told about</p>
+          <p className="font-medium">What you are told about</p>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted dark:text-blue-200">
             {toldAbout[role].map((line) => (
               <li key={line}>{line}</li>
@@ -199,7 +199,7 @@ export default function Notifications() {
                       <Bell />
                     </IconBadge>
                     <span className="min-w-0 flex-1">
-                      <span className={`block break-words ${alert.read_at ? 'font-semibold' : 'font-extrabold'}`}>
+                      <span className={`block break-words ${alert.read_at ? 'font-normal' : 'font-medium'}`}>
                         {alert.title}
                         {!alert.read_at && <span className="sr-only"> (not read yet)</span>}
                       </span>

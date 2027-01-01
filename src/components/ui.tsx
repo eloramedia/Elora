@@ -70,7 +70,7 @@ export function Button({
       disabled={disabled || busy}
       aria-busy={busy || undefined}
       className={cx(
-        'inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 text-base font-bold transition duration-150 active:scale-[0.96] disabled:pointer-events-none disabled:opacity-60',
+        'pill transition duration-150 active:scale-[0.96] disabled:pointer-events-none disabled:opacity-60',
         buttonLooks[variant],
         className,
       )}
@@ -100,7 +100,7 @@ export function IconButton({
       aria-label={label}
       title={label}
       className={cx(
-        'inline-flex size-11 shrink-0 items-center justify-center rounded-full text-navy transition hover:bg-blue-50 active:scale-[0.96] dark:text-blue-50 dark:hover:bg-blue-950',
+        'tap inline-flex size-10 shrink-0 items-center justify-center rounded-full text-navy transition hover:bg-blue-50 active:scale-[0.96] dark:text-blue-50 dark:hover:bg-blue-950',
         !plain && 'ring-1 ring-blue-100 ring-inset dark:ring-blue-900',
         className,
       )}
@@ -153,14 +153,14 @@ export function Field({
     <FieldContext value={{ id, labelId: `${id}-label`, describedBy, invalid: Boolean(error), required }}>
       <div className="min-w-0">
         <div className={hideLabel ? 'sr-only' : 'mb-2 flex items-center justify-between gap-3'}>
-          <label id={`${id}-label`} htmlFor={id} className="block text-sm font-bold">
+          <label id={`${id}-label`} htmlFor={id} className="block text-sm font-medium">
             {label}
             {required && (
               <span aria-hidden className="text-brand-600 dark:text-brand-400">
                 {' *'}
               </span>
             )}
-            {optional && <span className="font-medium text-muted dark:text-blue-200"> (optional)</span>}
+            {optional && <span className="font-normal text-muted dark:text-blue-200"> (optional)</span>}
           </label>
           {action}
         </div>
@@ -171,7 +171,7 @@ export function Field({
           </p>
         )}
         {error && (
-          <p id={`${id}-error`} className="mt-2 text-sm font-semibold text-brand-700 dark:text-brand-300">
+          <p id={`${id}-error`} className="mt-2 text-sm font-medium text-brand-700 dark:text-brand-300">
             {error}
           </p>
         )}
@@ -192,7 +192,7 @@ function fieldProps(field: FieldInfo | null) {
 }
 
 const fieldLook =
-  'w-full min-w-0 rounded-2xl border-2 border-transparent bg-blue-50 px-4 text-base font-medium text-navy outline-none transition-colors focus:border-blue-600 focus:bg-white aria-invalid:border-brand-600 disabled:opacity-60 dark:bg-blue-950 dark:text-blue-50 dark:focus:border-blue-400 dark:focus:bg-navy-dark dark:aria-invalid:border-brand-400'
+  'w-full min-w-0 rounded-2xl border-2 border-transparent bg-blue-50 px-4 text-base font-normal text-navy outline-none transition-colors focus:border-blue-600 focus:bg-white aria-invalid:border-brand-600 disabled:opacity-60 dark:bg-blue-950 dark:text-blue-50 dark:focus:border-blue-400 dark:focus:bg-navy-dark dark:aria-invalid:border-brand-400'
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   /** Shown inside the field on the left, such as a currency sign. */
@@ -208,7 +208,7 @@ export function Input({ lead, trail, money = false, className, type = 'text', on
   return (
     <div className="relative">
       {lead && (
-        <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center font-bold text-muted dark:text-blue-200">
+        <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center font-medium text-muted dark:text-blue-200">
           {lead}
         </span>
       )}
@@ -225,7 +225,7 @@ export function Input({ lead, trail, money = false, className, type = 'text', on
           'h-13 appearance-none',
           Boolean(lead) && 'pl-11',
           Boolean(trail) && 'pr-14',
-          money && 'text-right text-xl! font-extrabold!',
+          money && 'text-right text-xl! font-medium!',
           className,
         )}
         {...rest}
@@ -326,7 +326,7 @@ export function Choices({ value, onChange, options, className = 'h-13 text-sm' }
           className={cx(
             choiceLook,
             className,
-            option.value === value ? 'font-extrabold' : 'font-semibold text-muted dark:text-blue-200',
+            option.value === value ? 'font-medium' : 'text-muted dark:text-blue-200',
           )}
         >
           <input
@@ -370,7 +370,7 @@ export function DateField({ value, onChange, ...field }: DateFieldProps) {
             setCalendar(!other)
             if (other && !days.includes(value)) onChange(days[0])
           }}
-          className="-my-3 inline-flex min-h-11 items-center gap-1.5 rounded-full text-sm font-bold text-blue-700 dark:text-blue-300"
+          className="-my-3 inline-flex min-h-11 items-center gap-1.5 rounded-full text-sm font-medium text-blue-700 dark:text-blue-300"
         >
           <CalendarDays aria-hidden className="size-4" />
           {other ? 'Recent days' : 'Other date'}
@@ -383,12 +383,12 @@ export function DateField({ value, onChange, ...field }: DateFieldProps) {
         <Choices
           value={value}
           onChange={onChange}
-          className="h-15 font-semibold"
+          className="h-15 font-medium"
           options={days.map((day, back) => ({
             value: day,
             label: (
               <>
-                <span className="text-lg leading-tight font-extrabold text-navy dark:text-blue-50">
+                <span className="text-lg leading-tight font-medium text-navy dark:text-blue-50">
                   {parseISO(day).getDate()}
                 </span>
                 <span className="text-[0.6875rem] text-muted dark:text-blue-200">
@@ -595,7 +595,7 @@ export function Select({ value, onChange, options, placeholder = 'Choose', disab
         aria-invalid={field?.invalid || undefined}
         aria-required={field?.required || undefined}
         onClick={() => (open ? closeList() : openList())}
-        className="flex h-13 w-full min-w-0 items-center gap-3 rounded-2xl bg-white px-4 text-left text-base font-medium ring-1 ring-inset ring-blue-300 transition-shadow focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-none aria-expanded:ring-2 aria-expanded:ring-blue-600 aria-invalid:ring-2 aria-invalid:ring-brand-600 disabled:opacity-60 dark:bg-navy-dark dark:ring-blue-700 dark:focus-visible:ring-blue-400 dark:aria-expanded:ring-blue-400"
+        className="flex h-13 w-full min-w-0 items-center gap-3 rounded-2xl bg-white px-4 text-left text-base font-normal ring-1 ring-inset ring-blue-300 transition-shadow focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-none aria-expanded:ring-2 aria-expanded:ring-blue-600 aria-invalid:ring-2 aria-invalid:ring-brand-600 disabled:opacity-60 dark:bg-navy-dark dark:ring-blue-700 dark:focus-visible:ring-blue-400 dark:aria-expanded:ring-blue-400"
       >
         {chosen?.icon}
         <span className={cx('min-w-0 flex-1 truncate', !chosen && 'text-muted dark:text-blue-200')}>
@@ -645,11 +645,11 @@ export function Select({ value, onChange, options, placeholder = 'Choose', disab
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => pick(option)}
                 className={cx(
-                  'flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 font-medium',
+                  'flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 font-normal',
                   index === active && 'bg-blue-100 dark:bg-blue-900',
-                  option.value === value && 'font-bold',
+                  option.value === value && 'font-medium',
                   // Stays in view however long the list is.
-                  option.value === ADD_NEW && 'sticky -bottom-2 font-bold text-blue-700 dark:text-blue-300',
+                  option.value === ADD_NEW && 'sticky -bottom-2 font-medium text-blue-700 dark:text-blue-300',
                   option.value === ADD_NEW && index !== active && 'bg-white dark:bg-blue-950',
                 )}
               >
@@ -707,12 +707,12 @@ interface StatProps {
 export function Stat({ title, value, hint, tint = 'pale', large = false, className }: StatProps) {
   return (
     <div className={cx('min-w-0 animate-rise rounded-3xl p-5', statLooks[tint], className)}>
-      <p className="text-sm font-semibold">{title}</p>
+      <p className="text-sm font-medium">{title}</p>
       <div className="@container mt-1">
         <p
           // A long amount shrinks to stay on one line, because a split number is easy to misread.
           style={{ fontSize: `min(${large ? 2.25 : 1.5}rem, ${(150 / Math.max(value.length, 1)).toFixed(2)}cqw)` }}
-          className="leading-tight font-extrabold tracking-tight whitespace-nowrap tabular-nums"
+          className="leading-tight font-medium tracking-tight whitespace-nowrap tabular-nums"
         >
           {value}
         </p>
@@ -736,7 +736,7 @@ export function IconBadge({
     <span
       aria-hidden
       className={cx(
-        'inline-flex shrink-0 items-center justify-center rounded-full font-extrabold',
+        'inline-flex shrink-0 items-center justify-center rounded-full font-medium',
         large ? 'size-11 [&>svg]:size-5' : 'size-8 [&>svg]:size-4',
         tint === 'red'
           ? 'bg-brand-100 text-brand-700 dark:bg-brand-950 dark:text-brand-300'
@@ -774,7 +774,7 @@ export function StatusLabel({ status }: { status: string }) {
   return (
     <span
       className={cx(
-        'inline-block rounded-full px-3 py-1 text-xs font-bold first-letter:uppercase',
+        'inline-block rounded-full px-3 py-1 text-xs font-medium first-letter:uppercase',
         statusLooks[status] ?? grey,
       )}
     >
@@ -839,7 +839,7 @@ export function Table<Row>({ caption, columns, rows, rowKey, actions, phoneRow }
                     key={column.header}
                     className={cx(
                       'px-3 py-3.5',
-                      column.numeric ? 'text-right font-bold whitespace-nowrap tabular-nums' : 'font-medium',
+                      column.numeric ? 'text-right font-medium whitespace-nowrap tabular-nums' : 'font-normal',
                     )}
                   >
                     {column.cell(row)}
@@ -858,12 +858,14 @@ export function Table<Row>({ caption, columns, rows, rowKey, actions, phoneRow }
             <li key={rowKey(row)}>{phoneRow(row)}</li>
           ) : (
             <li key={rowKey(row)} className="py-4 first:pt-0 last:pb-0">
-              <p className="font-bold">{title.cell(row)}</p>
+              <p className="font-medium">{title.cell(row)}</p>
               <dl className="mt-2 space-y-1.5 text-sm">
                 {details.map((column) => (
                   <div key={column.header} className="flex items-center justify-between gap-4">
                     <dt className="text-muted dark:text-blue-200">{column.header}</dt>
-                    <dd className={cx('text-right font-bold', column.numeric && 'tabular-nums')}>{column.cell(row)}</dd>
+                    <dd className={cx('text-right font-medium', column.numeric && 'tabular-nums')}>
+                      {column.cell(row)}
+                    </dd>
                   </div>
                 ))}
               </dl>
@@ -970,7 +972,7 @@ export function Modal({ title, onClose, dirty = false, onSubmit, locked = false,
         className="flex max-h-[92dvh] min-h-0 w-full animate-sheet flex-col overflow-hidden rounded-t-4xl bg-white shadow-soft sm:max-w-lg sm:rounded-4xl dark:bg-navy-dark dark:ring-1 dark:ring-blue-900"
       >
         <header className="relative shrink-0 px-16 pt-6 pb-4 text-center">
-          <h2 ref={titleRef} id={titleId} tabIndex={-1} className="text-xl font-extrabold tracking-tight outline-none">
+          <h2 ref={titleRef} id={titleId} tabIndex={-1} className="text-xl font-bold tracking-tight outline-none">
             {title}
           </h2>
           <IconButton label="Close" plain onClick={requestClose} className="absolute top-4 right-4">
@@ -1042,7 +1044,7 @@ export function PageHeader({ title, subtitle, actions, actionsOnComputer = false
   return (
     <header className="flex animate-rise flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h1>
+        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
         {subtitle && <p className="mt-2 text-muted dark:text-blue-200">{subtitle}</p>}
       </div>
       {actions && <div className={cx('flex-wrap gap-3', actionsOnComputer ? 'hidden md:flex' : 'flex')}>{actions}</div>}
@@ -1052,10 +1054,7 @@ export function PageHeader({ title, subtitle, actions, actionsOnComputer = false
 
 export function Loading() {
   return (
-    <p
-      role="status"
-      className="flex items-center justify-center gap-3 py-10 font-semibold text-muted dark:text-blue-200"
-    >
+    <p role="status" className="flex items-center justify-center gap-3 py-10 font-medium text-muted dark:text-blue-200">
       <LoaderCircle aria-hidden className="size-6 animate-spin text-brand-600 dark:text-brand-400" />
       Loading…
     </p>
@@ -1075,7 +1074,7 @@ export function ErrorBox({ children }: { children: ReactNode }) {
   return (
     <div
       role="alert"
-      className="flex items-start gap-3 rounded-2xl bg-brand-100 p-4 font-semibold text-brand-900 dark:bg-brand-950 dark:text-brand-100"
+      className="flex items-start gap-3 rounded-2xl bg-brand-100 p-4 font-medium text-brand-900 dark:bg-brand-950 dark:text-brand-100"
     >
       <AlertCircle aria-hidden className="mt-0.5 size-5 shrink-0" />
       <p>{children}</p>
@@ -1090,7 +1089,7 @@ export function Notice({ info = false, children }: { info?: boolean; children: R
     <div
       role={info ? undefined : 'status'}
       className={cx(
-        'flex items-start gap-3 rounded-2xl p-4 font-semibold',
+        'flex items-start gap-3 rounded-2xl p-4 font-medium',
         info
           ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100'
           : 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100',

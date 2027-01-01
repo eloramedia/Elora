@@ -166,17 +166,17 @@ function ReceiptField({ saved, file, error, onFile, onRemoveSaved }: ReceiptFiel
 
   return (
     <div role="group" aria-label="Receipt" aria-describedby={noteId}>
-      <p aria-hidden className="mb-2 text-sm font-bold">
+      <p aria-hidden className="mb-2 text-sm font-medium">
         Receipt
       </p>
       {(file || saved) && (
-        <div className="mb-2 flex flex-wrap items-center gap-x-4 rounded-2xl bg-blue-50 px-4 py-1 text-sm font-semibold dark:bg-blue-950">
+        <div className="mb-2 flex flex-wrap items-center gap-x-4 rounded-2xl bg-blue-50 px-4 py-1 text-sm font-medium dark:bg-blue-950">
           {file ? (
             <span className="min-w-0 flex-1 truncate">{file.name}</span>
           ) : (
             <button
               type="button"
-              className="min-h-11 flex-1 text-left font-bold text-blue-700 dark:text-blue-300"
+              className="min-h-11 flex-1 text-left font-medium text-blue-700 dark:text-blue-300"
               onClick={async () => setProblem(await openReceipt(saved))}
             >
               View current receipt
@@ -184,7 +184,7 @@ function ReceiptField({ saved, file, error, onFile, onRemoveSaved }: ReceiptFiel
           )}
           <button
             type="button"
-            className="inline-flex min-h-11 items-center gap-1.5 font-bold text-brand-700 dark:text-brand-300"
+            className="inline-flex min-h-11 items-center gap-1.5 font-medium text-brand-700 dark:text-brand-300"
             onClick={() => (file ? onFile(null) : onRemoveSaved())}
           >
             <Trash2 aria-hidden className="size-4" />
@@ -217,7 +217,7 @@ function ReceiptField({ saved, file, error, onFile, onRemoveSaved }: ReceiptFiel
         role={message ? 'alert' : undefined}
         className={
           message
-            ? 'mt-2 text-sm font-semibold text-brand-700 dark:text-brand-300'
+            ? 'mt-2 text-sm font-medium text-brand-700 dark:text-brand-300'
             : 'mt-2 text-sm text-muted dark:text-blue-200'
         }
       >
@@ -463,7 +463,7 @@ export default function RowForm({ table, row, given, returnTo, onClose, onSaved 
                 <button
                   type="button"
                   onClick={() => onPick('')}
-                  className="-my-3 inline-flex min-h-11 shrink-0 items-center gap-1 text-sm whitespace-nowrap font-bold text-blue-700 underline-offset-4 hover:underline dark:text-blue-300"
+                  className="-my-3 inline-flex min-h-11 shrink-0 items-center gap-1 text-sm whitespace-nowrap font-medium text-blue-700 underline-offset-4 hover:underline dark:text-blue-300"
                 >
                   <Plus aria-hidden className="size-4" strokeWidth={3} />
                   {label}
@@ -500,7 +500,7 @@ export default function RowForm({ table, row, given, returnTo, onClose, onSaved 
       >
         <div ref={bodyRef} className="grid grid-cols-2 gap-x-4 gap-y-5">
           {returnTo && (
-            <p className="col-span-2 rounded-2xl bg-blue-50 p-4 text-sm font-semibold dark:bg-blue-950">
+            <p className="col-span-2 rounded-2xl bg-blue-50 p-4 text-sm font-medium dark:bg-blue-950">
               Save this {table.one} and you go straight back to your {returnTo}.
             </p>
           )}

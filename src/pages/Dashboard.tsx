@@ -81,7 +81,7 @@ export default function Dashboard() {
           <Link
             to="/entries/expenses"
             state={{ add: true }}
-            className="inline-flex min-h-12 items-center gap-2 rounded-full bg-brand-600 px-6 font-bold text-white transition hover:bg-brand-700 active:scale-[0.96]"
+            className="pill bg-brand-600 text-white transition hover:bg-brand-700 active:scale-[0.96]"
           >
             <Plus aria-hidden className="size-5" />
             Add expense
@@ -172,7 +172,7 @@ export default function Dashboard() {
                     <Icon />
                   </IconBadge>
                   <div className="min-w-0 flex-1">
-                    <p className="flex justify-between gap-3 text-sm font-bold">
+                    <p className="flex justify-between gap-3 text-sm font-medium">
                       {label}
                       <span className="tabular-nums">{money(amount)}</span>
                     </p>

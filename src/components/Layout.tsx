@@ -16,10 +16,10 @@ function Brand({ tagline = false }: { tagline?: boolean }) {
   return (
     <Link to="/" aria-label="Elora Media Tracker, Dashboard" className="flex min-w-0 items-center gap-3 rounded-full">
       <img src="/favicon.svg" alt="" width="48" height="48" className="size-11 shrink-0" />
-      <span className="text-sm font-extrabold tracking-wide text-blue-700 dark:text-blue-400">
+      <span className="text-sm font-bold tracking-wide text-blue-700 dark:text-blue-400">
         ELORA <span className="text-brand-600 dark:text-brand-400">MEDIA</span>
         {tagline && (
-          <span className="block text-xs font-semibold tracking-normal text-muted dark:text-blue-200">Tracker</span>
+          <span className="block text-xs font-medium tracking-normal text-muted dark:text-blue-200">Tracker</span>
         )}
       </span>
     </Link>
@@ -27,7 +27,7 @@ function Brand({ tagline = false }: { tagline?: boolean }) {
 }
 
 const sideLook =
-  'flex min-h-11.5 w-full items-center gap-3 rounded-full px-4 text-sm font-semibold text-navy/85 transition-colors hover:bg-blue-100 dark:text-blue-100 dark:hover:bg-blue-900'
+  'flex min-h-11.5 w-full items-center gap-3 rounded-full px-4 text-sm font-medium text-navy/85 transition-colors hover:bg-blue-100 dark:text-blue-100 dark:hover:bg-blue-900'
 
 /** How many alerts are waiting. */
 function UnreadCount({ className }: { className: string }) {
@@ -36,7 +36,7 @@ function UnreadCount({ className }: { className: string }) {
   return (
     <span
       aria-hidden
-      className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-extrabold tabular-nums ${className}`}
+      className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-medium tabular-nums ${className}`}
     >
       {unread > 9 ? '9+' : unread}
     </span>
@@ -49,7 +49,7 @@ function PhoneBell() {
     <Link
       to="/notifications"
       aria-label={unread > 0 ? `Notifications, ${unread} not read yet` : 'Notifications'}
-      className="relative inline-flex size-11 items-center justify-center rounded-full ring-1 ring-blue-100 ring-inset dark:ring-blue-900"
+      className="tap inline-flex size-10 items-center justify-center rounded-full ring-1 ring-blue-100 ring-inset dark:ring-blue-900"
     >
       <Bell aria-hidden className="size-5" />
       <UnreadCount className="absolute -top-1 -right-1 bg-brand-600 text-white" />
@@ -73,9 +73,7 @@ function SideMenu({ profile, onLogOut }: { profile: Profile; onLogOut: () => voi
               key={path}
               to={path}
               end={path === '/'}
-              className={({ isActive }) =>
-                isActive ? `${sideLook} bg-brand-600! font-extrabold! text-white!` : sideLook
-              }
+              className={({ isActive }) => (isActive ? `${sideLook} bg-brand-600! font-medium! text-white!` : sideLook)}
             >
               <Icon aria-hidden className="size-5 shrink-0" />
               {label}
@@ -86,7 +84,7 @@ function SideMenu({ profile, onLogOut }: { profile: Profile; onLogOut: () => voi
           ))}
       </nav>
       <div className="mt-auto space-y-1.5">
-        <div className="flex items-center gap-3 pr-2 pl-4 text-sm font-semibold text-navy/85 dark:text-blue-100">
+        <div className="flex items-center gap-3 pr-2 pl-4 text-sm font-medium text-navy/85 dark:text-blue-100">
           <Moon aria-hidden className="size-5" />
           <span className="flex-1">Dark mode</span>
           <Switch label="Dark mode" checked={theme === 'dark'} onChange={(dark) => setTheme(dark ? 'dark' : 'light')} />
@@ -97,12 +95,12 @@ function SideMenu({ profile, onLogOut }: { profile: Profile; onLogOut: () => voi
         >
           <span
             aria-hidden
-            className="flex size-9.5 shrink-0 items-center justify-center rounded-full bg-blue-100 font-extrabold text-blue-700 dark:bg-blue-900 dark:text-blue-100"
+            className="flex size-9.5 shrink-0 items-center justify-center rounded-full bg-blue-100 font-medium text-blue-700 dark:bg-blue-900 dark:text-blue-100"
           >
             {name[0].toUpperCase()}
           </span>
           <span className="min-w-0">
-            <span className="block truncate text-sm font-extrabold">{name}</span>
+            <span className="block truncate text-sm font-medium">{name}</span>
             <span className="block text-xs text-muted dark:text-blue-200">{showChoice(profile.role)}</span>
           </span>
         </Link>
@@ -144,7 +142,7 @@ function PhoneBar({ profile }: { profile: Profile }) {
           key={path}
           to={path}
           aria-current={active === path ? 'page' : undefined}
-          className="flex h-13 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-full text-[0.625rem] font-semibold min-[380px]:text-[0.6875rem] text-muted aria-[current=page]:bg-blue-100 aria-[current=page]:font-extrabold aria-[current=page]:text-blue-700 dark:text-blue-200 dark:aria-[current=page]:bg-blue-900 dark:aria-[current=page]:text-white"
+          className="flex h-13 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-full text-[0.625rem] font-medium min-[380px]:text-[0.6875rem] text-muted aria-[current=page]:bg-blue-100 aria-[current=page]:font-medium aria-[current=page]:text-blue-700 dark:text-blue-200 dark:aria-[current=page]:bg-blue-900 dark:aria-[current=page]:text-white"
         >
           <Icon aria-hidden className="size-5" />
           {label}

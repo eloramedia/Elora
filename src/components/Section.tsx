@@ -16,8 +16,8 @@ export default function Section({
   return (
     <Card className={`min-w-0 ${className}`}>
       <div className="mb-4 flex items-baseline justify-between gap-3">
-        <h2 className="text-xl font-extrabold tracking-tight">{title}</h2>
-        {aside && <p className="shrink-0 text-sm font-bold text-muted tabular-nums dark:text-blue-200">{aside}</p>}
+        <h2 className="text-xl font-bold tracking-tight">{title}</h2>
+        {aside && <p className="shrink-0 text-sm font-medium text-muted tabular-nums dark:text-blue-200">{aside}</p>}
       </div>
       {children}
     </Card>

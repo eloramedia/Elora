@@ -25,12 +25,12 @@ function Step({ number, title, children }: { number: number; title: string; chil
     <li className="flex gap-4">
       <span
         aria-hidden
-        className="flex size-9 shrink-0 items-center justify-center rounded-full bg-blue-100 font-extrabold dark:bg-blue-900"
+        className="flex size-9 shrink-0 items-center justify-center rounded-full bg-blue-100 font-medium dark:bg-blue-900"
       >
         {number}
       </span>
       <div className="min-w-0 flex-1 space-y-3 pt-1.5">
-        <p className="font-bold">{title}</p>
+        <p className="font-medium">{title}</p>
         {children}
       </div>
     </li>
@@ -178,7 +178,7 @@ export default function GoogleSheet({ kind }: { kind: keyof typeof kinds }) {
                 href={sheet.address}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-12 items-center gap-2 rounded-full px-5 font-bold ring-1 ring-blue-200 ring-inset transition-colors hover:text-brand-700 dark:ring-blue-800 dark:hover:text-brand-300"
+                className="pill ring-1 ring-blue-200 ring-inset transition-colors hover:text-brand-700 dark:ring-blue-800 dark:hover:text-brand-300"
               >
                 <ExternalLink aria-hidden className="size-5" />
                 {sheet.button}
@@ -232,7 +232,7 @@ export default function GoogleSheet({ kind }: { kind: keyof typeof kinds }) {
                 {sheet.tabs.map(({ part, name, about }) => (
                   <li key={part} className="flex items-center gap-3 py-3">
                     <div className="min-w-0 flex-1">
-                      <p className="font-bold">{name}</p>
+                      <p className="font-medium">{name}</p>
                       <p className="text-sm text-muted dark:text-blue-200">{about}</p>
                     </div>
                     <Button variant="soft" aria-label={`Copy ${name} formula`} onClick={() => void copy(part, name)}>

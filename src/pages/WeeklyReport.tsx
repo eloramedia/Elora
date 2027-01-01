@@ -170,14 +170,14 @@ export default function WeeklyReport() {
                     {name[0].toUpperCase()}
                   </IconBadge>
                   <div className="min-w-0 flex-1">
-                    <p className="font-bold break-words">
+                    <p className="font-medium break-words">
                       {name}
-                      <span className="font-medium text-muted dark:text-blue-200"> · {showChoice(person.role)}</span>
+                      <span className="font-normal text-muted dark:text-blue-200"> · {showChoice(person.role)}</span>
                     </p>
                     <p className="truncate text-sm text-muted dark:text-blue-200">{person.email}</p>
                   </div>
                   {person.role === 'admin' ? (
-                    <span className="shrink-0 rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-muted dark:bg-blue-900 dark:text-blue-100">
+                    <span className="shrink-0 rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-muted dark:bg-blue-900 dark:text-blue-100">
                       Always sent
                     </span>
                   ) : (
@@ -209,9 +209,9 @@ export default function WeeklyReport() {
               <Mail />
             </IconBadge>
             <div className="min-w-0">
-              <h2 className="font-extrabold">Every Monday, 8:00 AM</h2>
+              <h2 className="font-bold">Every Monday, 8:00 AM</h2>
               <p className="mt-1 text-sm">Covers the week before, Monday to Sunday, with the PDF attached</p>
-              <p className="mt-1 text-sm font-semibold">
+              <p className="mt-1 text-sm font-medium">
                 {saved.last
                   ? `Last sent ${showDate(saved.last.date)} to ${people(saved.last.people)}`
                   : 'No email sent yet'}
@@ -219,7 +219,7 @@ export default function WeeklyReport() {
             </div>
           </div>
           <Section title="Latest report">
-            <p className="font-bold">{report.period}</p>
+            <p className="font-medium">{report.period}</p>
             <div className="mt-3 grid grid-cols-2 gap-2.5">
               <Stat tint="red" title={report.boxes[1].label} value={report.boxes[1].value} />
               <Stat tint="blue" title={report.boxes[0].label} value={report.boxes[0].value} />

@@ -86,11 +86,11 @@ export default function PeopleAccess() {
                     {name[0].toUpperCase()}
                   </IconBadge>
                   <div className="min-w-0 flex-1">
-                    <p className="font-bold break-words">{name}</p>
+                    <p className="font-medium break-words">{name}</p>
                     <p className="text-sm text-muted dark:text-blue-200">{showChoice(person.role)}</p>
                   </div>
                   {person.role === 'admin' ? (
-                    <span className="shrink-0 rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-muted dark:bg-blue-900 dark:text-blue-100">
+                    <span className="shrink-0 rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-muted dark:bg-blue-900 dark:text-blue-100">
                       Always
                     </span>
                   ) : (
@@ -113,7 +113,7 @@ export default function PeopleAccess() {
           </ul>
           <p className="mt-4 text-sm text-muted dark:text-blue-200">
             For someone who should see only People and no money, choose the role Follow-up team when you{' '}
-            <Link to="/admin" className="font-bold text-blue-700 underline underline-offset-4 dark:text-blue-300">
+            <Link to="/admin" className="font-medium text-blue-700 underline underline-offset-4 dark:text-blue-300">
               invite them
             </Link>
             . They get access by themselves.

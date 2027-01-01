@@ -10,7 +10,7 @@ export default function Message({ icon: Icon, title, text }: { icon: LucideIcon;
       >
         <Icon className="size-10" />
       </span>
-      <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{title}</h1>
+      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
       <p className="text-muted dark:text-blue-200">{text}</p>
     </div>
   )

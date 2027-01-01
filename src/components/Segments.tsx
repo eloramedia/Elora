@@ -16,7 +16,7 @@ export default function Segments({ label, value, onChange, options }: Props) {
       {options.map((option) => (
         <label
           key={option.value}
-          className="relative flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-full px-1 text-center text-[0.8125rem] font-bold whitespace-nowrap sm:text-sm text-muted transition-colors has-checked:bg-white has-checked:text-blue-700 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue-600 dark:text-blue-200 dark:has-checked:bg-navy-dark dark:has-checked:text-white dark:has-focus-visible:outline-blue-400"
+          className="relative flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-full px-1 text-center text-[0.8125rem] font-medium whitespace-nowrap sm:text-sm text-muted transition-colors has-checked:bg-white has-checked:text-blue-700 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue-600 dark:text-blue-200 dark:has-checked:bg-navy-dark dark:has-checked:text-white dark:has-focus-visible:outline-blue-400"
         >
           <input
             type="radio"

@@ -22,12 +22,12 @@ export default function NewPassword({ password, repeat, onPassword, onRepeat }: 
             onChange={(event) => onPassword(event.target.value)}
           />
         </Field>
-        <p className="mt-3 text-sm font-bold">Your password needs:</p>
+        <p className="mt-3 text-sm font-medium">Your password needs:</p>
         <ul className="mt-1.5 space-y-1 text-sm">
           {checkPassword(password).map(({ label, done }) => (
             <li
               key={label}
-              className={`flex items-center gap-2 ${done ? 'font-semibold text-emerald-700 dark:text-emerald-300' : 'text-muted dark:text-blue-200'}`}
+              className={`flex items-center gap-2 ${done ? 'font-medium text-emerald-700 dark:text-emerald-300' : 'text-muted dark:text-blue-200'}`}
             >
               {done ? (
                 <Check aria-hidden className="size-4 shrink-0" strokeWidth={3} />

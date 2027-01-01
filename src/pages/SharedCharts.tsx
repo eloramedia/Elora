@@ -129,7 +129,7 @@ export default function SharedCharts() {
       <header className="flex items-center gap-4">
         <img src="/favicon.svg" alt="" width="56" height="56" className="size-14 shrink-0" />
         <div className="min-w-0">
-          <h1 className="text-3xl leading-tight font-extrabold tracking-tight">Elora Media in charts</h1>
+          <h1 className="text-3xl leading-tight font-bold tracking-tight">Elora Media in charts</h1>
           {months.length > 0 && (
             <p className="text-muted dark:text-blue-200">
               {format(parseISO(months[0].month), 'MMMM yyyy')} to{' '}

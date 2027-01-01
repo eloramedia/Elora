@@ -21,7 +21,7 @@ function Step({ number, title, children }: { number: number; title: string; chil
     <li className="flex gap-3.5">
       <span
         aria-hidden
-        className="flex size-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-extrabold text-blue-700 dark:bg-blue-900 dark:text-blue-100"
+        className="flex size-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-medium text-blue-700 dark:bg-blue-900 dark:text-blue-100"
       >
         {number}
       </span>
@@ -135,7 +135,7 @@ export default function ImportCsv() {
         : `${showCount(Number(row.values.views))} views`
     }
     const problems = (row: CheckedRow) => (
-      <ul className="font-semibold text-brand-700 dark:text-brand-300">
+      <ul className="font-medium text-brand-700 dark:text-brand-300">
         {row.problems.map((each) => (
           <li key={each}>{each}</li>
         ))}
@@ -177,7 +177,7 @@ export default function ImportCsv() {
             <div className="flex items-start gap-3 py-3.5">
               <span className="w-15 shrink-0 text-sm text-muted dark:text-blue-200">Line {row.line}</span>
               <div className="min-w-0 flex-1">
-                <p className="font-bold break-words">{[date(row), title(row)].filter(Boolean).join(' · ')}</p>
+                <p className="font-medium break-words">{[date(row), title(row)].filter(Boolean).join(' · ')}</p>
                 <p className="text-sm break-words text-muted tabular-nums dark:text-blue-200">{amount(row)}</p>
                 {!row.values && <div className="mt-1 text-sm break-words">{problems(row)}</div>}
               </div>
@@ -236,7 +236,7 @@ export default function ImportCsv() {
             type="button"
             disabled={busy !== null}
             onClick={() => input.current?.click()}
-            className="flex min-h-32 w-full flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-blue-300 font-bold text-blue-700 transition-colors hover:bg-blue-50 dark:border-blue-700 dark:text-blue-200 dark:hover:bg-blue-950"
+            className="flex min-h-32 w-full flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-blue-300 font-medium text-blue-700 transition-colors hover:bg-blue-50 dark:border-blue-700 dark:text-blue-200 dark:hover:bg-blue-950"
           >
             {busy === 'reading' ? (
               <Loading />

@@ -10,8 +10,8 @@ export default function MonthSwitch({ month, onChange }: { month: Date; onChange
         <ChevronLeft aria-hidden className="size-5" />
       </IconButton>
       <p aria-live="polite" className="min-w-14 text-left">
-        <span className="block text-xs leading-none font-extrabold">{format(month, 'yyyy')}</span>
-        <span aria-hidden className="block text-3xl leading-tight font-extrabold tracking-tight">
+        <span className="block text-xs leading-none font-medium">{format(month, 'yyyy')}</span>
+        <span aria-hidden className="block text-3xl leading-tight font-bold tracking-tight">
           {format(month, 'MMM')}
         </span>
         <span className="sr-only">{format(month, 'MMMM')}</span>

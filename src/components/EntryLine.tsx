@@ -19,12 +19,12 @@ export default function EntryLine({ badge, tint = 'red', title, line, amount, st
         {badge}
       </IconBadge>
       <span className="min-w-0 flex-1">
-        <span className="line-clamp-2 font-bold break-words">{title}</span>
+        <span className="line-clamp-2 font-medium break-words">{title}</span>
         {line && <span className="mt-0.5 line-clamp-2 text-sm break-words text-muted dark:text-blue-200">{line}</span>}
       </span>
       {(amount || status) && (
         <span className="flex shrink-0 flex-col items-end gap-1">
-          {amount && <span className="text-[0.9375rem] font-extrabold tabular-nums">{amount}</span>}
+          {amount && <span className="text-[0.9375rem] font-medium tabular-nums">{amount}</span>}
           {status && <StatusLabel status={status} />}
         </span>
       )}

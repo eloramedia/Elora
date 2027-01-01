@@ -240,10 +240,10 @@ export default function ActivityLog() {
               phoneRow={(entry) => (
                 <div className="space-y-1.5 py-4 text-sm">
                   <div className="flex items-start justify-between gap-3">
-                    <p className="text-base font-bold break-words">{who(entry)}</p>
+                    <p className="text-base font-medium break-words">{who(entry)}</p>
                     <StatusLabel status={entry.action} />
                   </div>
-                  <p className="font-semibold text-muted dark:text-blue-200">{section(entry)}</p>
+                  <p className="font-medium text-muted dark:text-blue-200">{section(entry)}</p>
                   <div className="break-words">
                     <Details entry={entry} lookups={lookups} />
                   </div>

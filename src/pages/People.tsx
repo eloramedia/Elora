@@ -13,7 +13,7 @@ import { friendlyError } from '../lib/supabase.ts'
 const STEP = 50
 const noFilters = { country: '', event: '', book: '', feeling: '' }
 const linkLook =
-  'inline-flex min-h-12 items-center gap-2 rounded-full px-5 font-bold ring-1 ring-blue-200 ring-inset transition-colors hover:text-brand-700 dark:ring-blue-800 dark:hover:text-brand-300'
+  'pill ring-1 ring-blue-200 ring-inset transition-colors hover:text-brand-700 dark:ring-blue-800 dark:hover:text-brand-300'
 
 /** Finds "0803 123" in a saved +234803123… as well, by leaving out spaces and the first 0. */
 function matches(person: ContactPerson, search: string): boolean {
@@ -188,7 +188,7 @@ export default function People() {
             )}
           </div>
           <div className="flex min-h-11 items-center justify-between gap-3">
-            <p role="status" className="font-bold">
+            <p role="status" className="font-medium">
               {showCount(found.length)} {found.length === 1 ? 'person' : 'people'}
             </p>
             {used && (
@@ -198,7 +198,7 @@ export default function People() {
                   setSearch('')
                   set(noFilters)
                 }}
-                className="min-h-11 font-bold text-blue-700 underline-offset-4 hover:underline dark:text-blue-300"
+                className="min-h-11 font-medium text-blue-700 underline-offset-4 hover:underline dark:text-blue-300"
               >
                 Clear filters
               </button>
@@ -219,7 +219,7 @@ export default function People() {
                         {person.full_name.trim()[0].toUpperCase()}
                       </IconBadge>
                       <span className="ml-1 min-w-0 flex-1 text-sm text-muted dark:text-blue-200">
-                        <span className="block text-base font-bold break-words text-navy dark:text-blue-50">
+                        <span className="block text-base font-medium break-words text-navy dark:text-blue-50">
                           {person.full_name}
                         </span>
                         {linesOf(person).map((line) => (

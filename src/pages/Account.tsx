@@ -121,7 +121,7 @@ function PasswordForm({ email }: { email: string }) {
 }
 
 const linkLook =
-  'inline-flex min-h-12 items-center gap-2 rounded-full px-5 font-bold ring-1 ring-blue-200 ring-inset transition-colors hover:text-brand-700 dark:ring-blue-800 dark:hover:text-brand-300'
+  'pill ring-1 ring-blue-200 ring-inset transition-colors hover:text-brand-700 dark:ring-blue-800 dark:hover:text-brand-300'
 
 export default function Account() {
   const { profile, logOut } = useAuth()
@@ -141,7 +141,7 @@ export default function Account() {
                 {name[0]?.toUpperCase()}
               </IconBadge>
               <div className="min-w-0">
-                <p className="font-extrabold break-words">{name}</p>
+                <p className="font-medium break-words">{name}</p>
                 <p className="text-sm break-words text-muted dark:text-blue-200">
                   {showChoice(profile.role)} · {email}
                 </p>
@@ -161,7 +161,7 @@ export default function Account() {
           </div>
         </div>
         <Card className="min-w-0 space-y-5">
-          <h2 className="text-xl font-extrabold tracking-tight">Change password</h2>
+          <h2 className="text-xl font-bold tracking-tight">Change password</h2>
           <PasswordForm email={email} />
         </Card>
       </div>

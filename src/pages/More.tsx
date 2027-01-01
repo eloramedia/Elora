@@ -27,7 +27,7 @@ function RowContent({ icon: Icon, tint, label, description, end }: RowProps) {
         <Icon className="size-5" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block font-bold">{label}</span>
+        <span className="block font-medium">{label}</span>
         {description && <span className="block text-sm text-muted dark:text-blue-200">{description}</span>}
       </span>
       {end}

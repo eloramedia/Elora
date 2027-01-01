@@ -1,6 +1,7 @@
 // Reads a spreadsheet or a phone's contact file and checks it before anything is saved.
 import Papa from 'papaparse'
-import { findSaved, type ContactPerson, type PersonDetails } from './people.ts'
+import { showChoice } from './format.ts'
+import { feelings, findSaved, foundThrough, type ContactPerson, type PersonDetails } from './people.ts'
 import { readCountry, readPhone, showPhone } from './phone.ts'
 
 export const MOST_PEOPLE = 5000
@@ -50,7 +51,13 @@ export const columns = [
   },
   { field: 'country', label: 'Country', words: ['country', 'nation', 'address 1 - country'] },
   { field: 'city', label: 'City', words: ['city', 'town', 'location', 'state', 'address 1 - city'] },
+  {
+    field: 'found',
+    label: 'How they found you',
+    words: ['how they found you', 'found us through', 'how they found us', 'source'],
+  },
   { field: 'books', label: 'Books', words: ['book', 'books', 'book title'] },
+  { field: 'feelings', label: 'How they feel', words: ['how they feel', 'feels', 'feeling', 'feelings'] },
   { field: 'notes', label: 'Notes', words: ['note', 'notes', 'comment', 'comments', 'remarks', 'remark'] },
 ] as const
 
@@ -175,6 +182,14 @@ export function readContacts(text: string): PeopleFile {
 
 /* ---------- Any file ---------- */
 
+/** Phones sometimes hand over a file without the end of its name, so its first letters tell what it is. */
+async function kindOf(file: File): Promise<string> {
+  const ending = /\.(\w+)$/.exec(file.name)?.[1].toLowerCase() ?? ''
+  if (['xlsx', 'csv', 'vcf', 'txt', 'xls'].includes(ending)) return ending
+  const start = await file.slice(0, 11).text()
+  return start.startsWith('PK') ? 'xlsx' : /^BEGIN:VCARD/i.test(start) ? 'vcf' : ending
+}
+
 const asText = (cell: unknown): string => {
   if (cell === null || cell === undefined) return ''
   if (cell instanceof Date) return cell.toISOString().slice(0, 10)
@@ -190,7 +205,7 @@ function fromRows(all: string[][]): PeopleFile | string {
 
 /** Gives back a message when the file cannot be used. */
 export async function readPeopleFile(file: File): Promise<PeopleFile | string> {
-  const kind = file.name.toLowerCase().split('.').pop() ?? ''
+  const kind = await kindOf(file)
   let result: PeopleFile | string
   if (kind === 'vcf') result = readContacts(await file.text())
   else if (kind === 'xlsx') {
@@ -233,7 +248,10 @@ export function checkPeople(
     const numbersIn = (text: string) => {
       const found: { number: string; country: string | null }[] = []
       for (const part of text.split(/\s*(?:[/;,|\n]|:::)\s*/).filter(Boolean)) {
-        const phone = readPhone(part, given ?? country)
+        // Someone who lives abroad may still have a number from home.
+        const local = readPhone(part, given ?? country)
+        const home = local?.sure ? null : readPhone(part, country)
+        const phone = home?.sure ? home : local
         if (!phone) extra.push(`Number as written: ${part}`)
         else if (!found.some((each) => each.number === phone.number)) found.push(phone)
       }
@@ -248,6 +266,15 @@ export function checkPeople(
     if (email && !goodEmail) extra.push(`Email as written: ${cell('email')}`)
     if (cell('country') && !given) extra.push(`Country as written: ${cell('country')}`)
 
+    const found = foundThrough.find((each) => plain(showChoice(each)) === plain(cell('found'))) ?? null
+    if (cell('found') && !found) extra.push(`How they found you: ${cell('found')}`)
+    const felt = cell('feelings')
+      .split(/\s*[,;/\n]\s*/)
+      .filter(Boolean)
+    const known = feelings.filter((each) => felt.some((word) => plain(word) === each))
+    const other = felt.filter((word) => !feelings.includes(plain(word)))
+    if (other.length > 0) extra.push(`How they feel: ${other.join(', ')}`)
+
     const phone = phones[0]?.number ?? null
     const person: PersonDetails = {
       full_name: [cell('name'), cell('surname')].filter(Boolean).join(' ').slice(0, 120),
@@ -257,7 +284,7 @@ export function checkPeople(
       email: goodEmail || null,
       country: given ?? phones[0]?.country ?? whatsapps[0]?.country ?? null,
       city: cell('city').slice(0, 120) || null,
-      found_through: null,
+      found_through: found,
       event_ids: eventId ? [eventId] : [],
       books: [
         ...new Set(
@@ -266,7 +293,7 @@ export function checkPeople(
             .filter(Boolean),
         ),
       ].slice(0, 50),
-      feelings: [],
+      feelings: known,
       notes: [cell('notes'), ...extra].filter(Boolean).join('\n').slice(0, 5000) || null,
     }
     const keys = [person.phone, person.whatsapp, person.email?.toLowerCase()].filter((key): key is string =>

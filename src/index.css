@@ -60,7 +60,32 @@
   }
 }
 
+/* Adds a little room around a small button, so a finger still hits it easily. */
+@utility tap {
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -2px 0;
+  }
+}
+
+/* The one look of every button, and of every link that looks like one. */
+@utility pill {
+  @apply tap inline-flex min-h-10 items-center justify-center gap-2 rounded-full px-4.5 text-sm font-medium;
+  & > svg {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex-shrink: 0;
+  }
+}
+
 @layer base {
+  /* Bold is for headings only. */
+  strong,
+  b {
+    font-weight: 500;
+  }
   html {
     color-scheme: light;
     -webkit-text-size-adjust: 100%;

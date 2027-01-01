@@ -56,7 +56,7 @@ function PersonCard({ person, lookups, money, startOpen }: CardProps) {
             {person.name[0].toUpperCase()}
           </IconBadge>
           <span className="min-w-0 flex-1">
-            <span className="block font-bold break-words">{person.name}</span>
+            <span className="block font-medium break-words">{person.name}</span>
             <span className="block text-sm text-muted dark:text-blue-200">
               {plural(person.jobs.length, 'job')}
               {person.hours > 0 && ` · ${plural(person.hours, 'hour')}`}
@@ -70,7 +70,7 @@ function PersonCard({ person, lookups, money, startOpen }: CardProps) {
             {numbers.map(({ label, amount, look }) => (
               <span key={label} className="flex justify-between gap-3 min-[420px]:block">
                 <span className="text-xs text-muted dark:text-blue-200">{label}</span>
-                <span className={`block text-sm font-extrabold tabular-nums ${look}`}>{money(amount)}</span>
+                <span className={`block text-sm font-medium tabular-nums ${look}`}>{money(amount)}</span>
               </span>
             ))}
           </span>
@@ -105,7 +105,7 @@ function PersonCard({ person, lookups, money, startOpen }: CardProps) {
             phoneRow={(job) => (
               <div className="flex items-start justify-between gap-3 border-t border-blue-100 py-3 text-sm dark:border-blue-900">
                 <div className="min-w-0">
-                  <p className="text-base font-bold break-words">
+                  <p className="text-base font-medium break-words">
                     {job.task_description || showChoice(String(job.job_role))}
                   </p>
                   <p className="text-muted dark:text-blue-200">
@@ -121,7 +121,7 @@ function PersonCard({ person, lookups, money, startOpen }: CardProps) {
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1 text-right">
                   {!isVoluntary(job) && (
-                    <span className="text-base font-extrabold tabular-nums">{money(Number(job.pay_amount))}</span>
+                    <span className="text-base font-medium tabular-nums">{money(Number(job.pay_amount))}</span>
                   )}
                   {status(job)}
                 </div>
@@ -222,7 +222,7 @@ export default function TeamPay() {
           {canAdd(findTable('assignments')!, profile.role) && (
             <Link
               to="/entries/assignments"
-              className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-blue-100 px-5 font-bold text-blue-700 transition-colors hover:bg-blue-200 sm:w-auto dark:bg-blue-900 dark:text-blue-100 dark:hover:bg-blue-800"
+              className="pill w-full bg-blue-100 text-blue-700 transition-colors hover:bg-blue-200 sm:w-auto dark:bg-blue-900 dark:text-blue-100 dark:hover:bg-blue-800"
             >
               Manage assignments
             </Link>

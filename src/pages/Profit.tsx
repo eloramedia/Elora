@@ -14,7 +14,7 @@ import { profitReport } from '../lib/reportData.ts'
 
 const SOURCES = ['event_profit'] as const
 
-const linkLook = 'font-bold text-blue-700 underline underline-offset-4 dark:text-blue-300'
+const linkLook = 'font-medium text-blue-700 underline underline-offset-4 dark:text-blue-300'
 
 const costs = [
   { header: 'Fee', field: 'fee_charged' },
@@ -172,8 +172,8 @@ export default function Profit() {
                       {[showDates(event.event_date, event.end_date), event.client_name].filter(Boolean).join(' · ')}
                     </p>
                   </div>
-                  <p className="shrink-0 text-right font-extrabold tabular-nums">
-                    <span className="block text-xs font-semibold text-muted dark:text-blue-200">
+                  <p className="shrink-0 text-right font-medium tabular-nums">
+                    <span className="block text-xs font-medium text-muted dark:text-blue-200">
                       {isVoluntary(event) ? 'Costs only' : event.profit < 0 ? 'Loss' : 'Profit'}
                     </span>
                     {profitOf(event)}
@@ -183,7 +183,7 @@ export default function Profit() {
                   {costs.map(({ header: name, field }) => (
                     <div key={field} className="flex justify-between gap-3">
                       <dt className="text-muted dark:text-blue-200">{name}</dt>
-                      <dd className="font-bold tabular-nums">{amountOf(event, field)}</dd>
+                      <dd className="font-medium tabular-nums">{amountOf(event, field)}</dd>
                     </div>
                   ))}
                 </dl>

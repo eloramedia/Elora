@@ -23,7 +23,7 @@ export default function Entries() {
                 </IconBadge>
                 <span aria-hidden className="hidden basis-full sm:block" />
                 <span className="min-w-0 flex-1">
-                  <span className="block font-bold sm:text-lg sm:font-extrabold">{title}</span>
+                  <span className="block font-medium sm:text-lg sm:font-medium">{title}</span>
                   <span className="mt-0.5 block text-sm text-muted dark:text-blue-200">{description}</span>
                 </span>
                 <ChevronRight aria-hidden className="size-5 shrink-0 text-muted dark:text-blue-200" />

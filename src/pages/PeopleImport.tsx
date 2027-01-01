@@ -1,4 +1,4 @@
-import { FileUp, Search } from 'lucide-react'
+import { Download, FileUp, Search } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import BackLink from '../components/BackLink.tsx'
@@ -19,6 +19,12 @@ import {
 import { countryOptions, HOME_COUNTRY, showPhone } from '../lib/phone.ts'
 import { friendlyError, supabase } from '../lib/supabase.ts'
 
+// Phones go by the kind of file rather than its name, and some do not know the kind at all.
+const ACCEPTED = [
+  '.xlsx,.csv,.vcf',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'text/csv,text/comma-separated-values,text/vcard,text/x-vcard,application/octet-stream',
+].join(',')
 const SHOWN = 100
 const BATCH = 200
 
@@ -139,11 +145,30 @@ export default function PeopleImport() {
   return (
     <>
       {header}
-      <Section title="1. Choose your file">
+      {!file && (
+        <Section title="Start with our file">
+          <p>
+            Download this Excel file, type one person on each line, then save it and upload it below. It works on a
+            laptop and on a phone, in Excel or Google Sheets.
+          </p>
+          <a
+            href="/elora-people.xlsx"
+            download="Elora people.xlsx"
+            className="pill mt-4 bg-blue-100 text-blue-700 transition-colors hover:bg-blue-200 dark:bg-blue-900 dark:text-blue-100 dark:hover:bg-blue-800"
+          >
+            <Download aria-hidden />
+            Download the file
+          </a>
+          <p className="mt-3 text-sm text-muted dark:text-blue-200">
+            The second tab shows an example. It is never uploaded. You can also use a list you already have.
+          </p>
+        </Section>
+      )}
+      <Section title="1. Upload your file">
         <input
           ref={input}
           type="file"
-          accept=".xlsx,.csv,.vcf,text/csv,text/vcard,text/x-vcard"
+          accept={ACCEPTED}
           tabIndex={-1}
           aria-hidden
           className="hidden"
@@ -153,14 +178,14 @@ export default function PeopleImport() {
           type="button"
           disabled={busy !== null}
           onClick={() => input.current?.click()}
-          className="flex min-h-28 w-full flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-blue-300 font-bold text-blue-700 transition-colors hover:bg-blue-50 dark:border-blue-700 dark:text-blue-200 dark:hover:bg-blue-950"
+          className="flex min-h-28 w-full flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-blue-300 font-medium text-blue-700 transition-colors hover:bg-blue-50 dark:border-blue-700 dark:text-blue-200 dark:hover:bg-blue-950"
         >
           {busy === 'reading' ? (
             <Loading />
           ) : (
             <>
               <FileUp aria-hidden className="size-7" />
-              {file ? 'Choose another file' : 'Choose a file'}
+              {file ? 'Upload another file' : 'Upload a file'}
             </>
           )}
         </button>
@@ -175,7 +200,8 @@ export default function PeopleImport() {
               <strong>Excel:</strong> choose the .xlsx file. The first line must hold headings, such as Name and Phone.
             </li>
             <li>
-              <strong>Google Sheets:</strong> in the sheet, press File, Download, then Microsoft Excel (.xlsx).
+              <strong>Google Sheets:</strong> on a laptop, press File, Download, then Microsoft Excel (.xlsx). On a
+              phone, press the three dots, Share and export, then Save as Excel (.xlsx).
             </li>
             <li>
               <strong>Android phone:</strong> in the Contacts app, open the settings or Fix and manage, then Export to
@@ -284,16 +310,14 @@ export default function PeopleImport() {
                         className="size-6 shrink-0 accent-blue-600"
                       />
                       <span className="min-w-0">
-                        <span className="block font-bold break-words">{person.full_name || 'No name'}</span>
+                        <span className="block font-medium break-words">{person.full_name || 'No name'}</span>
                         <span className="block text-sm break-words text-muted dark:text-blue-200">
                           {[person.phone && showPhone(person.phone), person.email, person.city]
                             .filter(Boolean)
                             .join(' · ') || 'No phone or email'}
                         </span>
                         {remark && (
-                          <span className="block text-sm font-semibold text-brand-700 dark:text-brand-300">
-                            {remark}
-                          </span>
+                          <span className="block text-sm font-medium text-brand-700 dark:text-brand-300">{remark}</span>
                         )}
                       </span>
                     </label>

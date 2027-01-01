@@ -254,7 +254,7 @@ export default function PersonDetail() {
                 <button
                   type="button"
                   onClick={() => navigate('/people', { state: { add: true } })}
-                  className="min-h-11 font-bold underline underline-offset-4"
+                  className="min-h-11 font-medium underline underline-offset-4"
                 >
                   Add another person
                 </button>
@@ -271,7 +271,7 @@ export default function PersonDetail() {
               href={href}
               {...(method === 'whatsapp' ? { target: '_blank', rel: 'noreferrer' } : {})}
               onClick={() => setContacting({ method, opened: true })}
-              className={`inline-flex min-h-13 items-center justify-center gap-2 rounded-full px-5 font-bold text-white transition active:scale-[0.96] ${
+              className={`pill text-white transition active:scale-[0.96] ${
                 method === 'whatsapp' ? 'bg-emerald-700 hover:bg-emerald-800' : 'bg-blue-600 hover:bg-blue-700'
               }`}
             >
@@ -291,7 +291,7 @@ export default function PersonDetail() {
               .map(([label, value]) => (
                 <div key={label} className="contents">
                   <dt className="text-sm text-muted dark:text-blue-200">{label}</dt>
-                  <dd className="font-semibold break-words whitespace-pre-line">{value}</dd>
+                  <dd className="font-medium break-words whitespace-pre-line">{value}</dd>
                 </div>
               ))}
           </dl>

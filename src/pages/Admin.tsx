@@ -33,7 +33,7 @@ const currencies = [
   { code: 'GHS', name: 'Ghana Cedi', symbol: 'GH₵', locale: 'en-GH' },
 ]
 
-const headingLook = 'text-xl font-extrabold tracking-tight'
+const headingLook = 'text-xl font-bold tracking-tight'
 
 interface Message {
   ok: boolean
@@ -176,7 +176,7 @@ function Option({ icon, label, red, ...rest }: { icon: ReactNode; label: string;
   return (
     <button
       type="button"
-      className="flex min-h-14 w-full items-center gap-4 rounded-2xl px-2 text-left font-bold transition-colors hover:bg-blue-50 dark:hover:bg-blue-950"
+      className="flex min-h-14 w-full items-center gap-4 rounded-2xl px-2 text-left font-medium transition-colors hover:bg-blue-50 dark:hover:bg-blue-950"
       {...rest}
     >
       <IconBadge tint={red ? 'red' : 'blue'} large>
@@ -252,7 +252,7 @@ export default function Admin() {
             {name[0].toUpperCase()}
           </IconBadge>
           <div className="min-w-0">
-            <p className="font-bold break-words">
+            <p className="font-medium break-words">
               {name}
               {me && ' (you)'}
             </p>
@@ -262,7 +262,7 @@ export default function Admin() {
         </div>
         <div className={me ? 'col-span-2' : 'order-last col-span-2 sm:order-none sm:col-span-1'}>
           {me ? (
-            <p className="flex items-center gap-2 text-sm font-semibold text-muted dark:text-blue-200">
+            <p className="flex items-center gap-2 text-sm font-medium text-muted dark:text-blue-200">
               <Lock aria-hidden className="size-4 shrink-0" />
               {showChoice(person.role)}. You cannot change your own role
             </p>
@@ -297,28 +297,28 @@ export default function Admin() {
           <div className="flex flex-wrap gap-2.5">
             <Link
               to="/admin/weekly-report"
-              className="inline-flex min-h-12 items-center gap-2 rounded-full px-5 font-bold ring-1 ring-blue-200 ring-inset transition-colors hover:text-brand-700 dark:ring-blue-800 dark:hover:text-brand-300"
+              className="pill ring-1 ring-blue-200 ring-inset transition-colors hover:text-brand-700 dark:ring-blue-800 dark:hover:text-brand-300"
             >
               <Mail aria-hidden className="size-5" />
               Weekly report
             </Link>
             <Link
               to="/admin/charts-link"
-              className="inline-flex min-h-12 items-center gap-2 rounded-full px-5 font-bold ring-1 ring-blue-200 ring-inset transition-colors hover:text-brand-700 dark:ring-blue-800 dark:hover:text-brand-300"
+              className="pill ring-1 ring-blue-200 ring-inset transition-colors hover:text-brand-700 dark:ring-blue-800 dark:hover:text-brand-300"
             >
               <Link2 aria-hidden className="size-5" />
               Charts link
             </Link>
             <Link
               to="/admin/google-sheet"
-              className="inline-flex min-h-12 items-center gap-2 rounded-full px-5 font-bold ring-1 ring-blue-200 ring-inset transition-colors hover:text-brand-700 dark:ring-blue-800 dark:hover:text-brand-300"
+              className="pill ring-1 ring-blue-200 ring-inset transition-colors hover:text-brand-700 dark:ring-blue-800 dark:hover:text-brand-300"
             >
               <Table2 aria-hidden className="size-5" />
               Google Sheet
             </Link>
             <Link
               to="/admin/activity"
-              className="inline-flex min-h-12 items-center gap-2 rounded-full px-5 font-bold ring-1 ring-blue-200 ring-inset transition-colors hover:text-brand-700 dark:ring-blue-800 dark:hover:text-brand-300"
+              className="pill ring-1 ring-blue-200 ring-inset transition-colors hover:text-brand-700 dark:ring-blue-800 dark:hover:text-brand-300"
             >
               <History aria-hidden className="size-5" />
               Activity log

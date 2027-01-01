@@ -40,13 +40,13 @@ export default function Install() {
       {installed && <Notice>Elora Tracker is installed on this device.</Notice>}
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <Card>
-          <h2 className="text-xl font-extrabold tracking-tight">On iPhone and iPad</h2>
+          <h2 className="text-xl font-bold tracking-tight">On iPhone and iPad</h2>
           <ol className="mt-4 space-y-3">
             {steps.map((step, index) => (
-              <li key={step} className="flex items-center gap-3.5 font-semibold">
+              <li key={step} className="flex items-center gap-3.5 font-medium">
                 <span
                   aria-hidden
-                  className="flex size-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-extrabold text-blue-700 dark:bg-blue-900 dark:text-blue-100"
+                  className="flex size-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-medium text-blue-700 dark:bg-blue-900 dark:text-blue-100"
                 >
                   {index + 1}
                 </span>
@@ -57,11 +57,11 @@ export default function Install() {
         </Card>
         <div className="space-y-5">
           <Card>
-            <h2 className="text-xl font-extrabold tracking-tight">On other devices</h2>
+            <h2 className="text-xl font-bold tracking-tight">On other devices</h2>
             <p className="mt-3">Open your browser's menu and choose Install app or Add to Home screen.</p>
           </Card>
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-blue-50 p-4 pl-5 dark:bg-blue-950">
-            <p className="min-w-0 font-semibold break-all">{address}</p>
+            <p className="min-w-0 font-medium break-all">{address}</p>
             <Button variant="secondary" icon={<Copy aria-hidden className="size-4.5" />} onClick={() => void copy()}>
               Copy link
             </Button>

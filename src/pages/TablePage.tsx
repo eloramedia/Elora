@@ -54,9 +54,9 @@ export default function TablePage() {
 
 function Total({ label, amount }: { label: string; amount: string }) {
   return (
-    <p className="flex min-h-13 w-full items-center justify-between gap-4 rounded-2xl bg-blue-50 px-5 py-3 text-sm font-semibold md:w-auto md:rounded-full dark:bg-blue-950">
+    <p className="flex min-h-13 w-full items-center justify-between gap-4 rounded-2xl bg-blue-50 px-5 py-3 text-sm font-medium md:w-auto md:rounded-full dark:bg-blue-950">
       {label}
-      <span className="text-lg font-extrabold tabular-nums">{amount}</span>
+      <span className="text-lg font-medium tabular-nums">{amount}</span>
     </p>
   )
 }
@@ -216,7 +216,7 @@ function EntryList({ table, profile }: { table: EntryTable; profile: Profile }) 
                       {hasPages && (
                         <Link
                           to={detailsPage(table, row, profile.role)!}
-                          className="inline-flex min-h-11 items-center px-3 font-bold text-blue-700 underline-offset-4 hover:underline dark:text-blue-300"
+                          className="inline-flex min-h-11 items-center px-3 font-medium text-blue-700 underline-offset-4 hover:underline dark:text-blue-300"
                         >
                           Details
                         </Link>
@@ -308,7 +308,7 @@ function EntryList({ table, profile }: { table: EntryTable; profile: Profile }) 
       {notice && fromGuide && (
         <Link
           to="/get-started"
-          className="inline-flex min-h-11 items-center gap-1 font-bold text-blue-700 underline underline-offset-4 dark:text-blue-300"
+          className="inline-flex min-h-11 items-center gap-1 font-medium text-blue-700 underline underline-offset-4 dark:text-blue-300"
         >
           Go to the next step
           <ChevronRight aria-hidden className="size-5" />
@@ -345,10 +345,10 @@ function EntryList({ table, profile }: { table: EntryTable; profile: Profile }) 
               setQuery(event.target.value)
               setLimit(STEP)
             }}
-            className="h-13 w-full rounded-full border-2 border-transparent bg-blue-50 pr-5 pl-13 text-base font-medium outline-none focus:border-blue-600 focus:bg-white dark:bg-blue-950 dark:focus:border-blue-400 dark:focus:bg-navy-dark"
+            className="h-13 w-full rounded-full border-2 border-transparent bg-blue-50 pr-5 pl-13 text-base font-normal outline-none focus:border-blue-600 focus:bg-white dark:bg-blue-950 dark:focus:border-blue-400 dark:focus:bg-navy-dark"
           />
         </div>
-        {wanted && table.byMonth && <p className="text-sm font-bold">All months</p>}
+        {wanted && table.byMonth && <p className="text-sm font-medium">All months</p>}
         {!wanted && table.byMonth && (
           <MonthSwitch
             month={month}
@@ -359,7 +359,7 @@ function EntryList({ table, profile }: { table: EntryTable; profile: Profile }) 
           />
         )}
         {rows && (
-          <p role="status" className="ml-auto text-sm font-bold text-muted md:order-2 md:ml-0 dark:text-blue-200">
+          <p role="status" className="ml-auto text-sm font-medium text-muted md:order-2 md:ml-0 dark:text-blue-200">
             {shown}
           </p>
         )}
@@ -368,7 +368,7 @@ function EntryList({ table, profile }: { table: EntryTable; profile: Profile }) 
             variant="secondary"
             icon={<FileSpreadsheet aria-hidden className="size-4.5" />}
             onClick={exportCsv}
-            className="min-h-11! px-4! text-sm! md:order-3"
+            className="md:order-3"
           >
             Export CSV
           </Button>
@@ -444,7 +444,7 @@ function VideoLink({ url }: { url: Row[string] }) {
       href={String(url)}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex min-h-11 items-center font-bold text-blue-700 underline-offset-4 hover:underline dark:text-blue-300"
+      className="inline-flex min-h-11 items-center font-medium text-blue-700 underline-offset-4 hover:underline dark:text-blue-300"
     >
       Open
     </a>
@@ -497,7 +497,7 @@ function PhoneRow(props: PhoneRowProps) {
   const page = detailsPage(table, row, profile.role)
   const receipt = row.receipt_url && profile.role !== 'viewer' ? String(row.receipt_url) : null
   const link = row.video_url ? String(row.video_url) : null
-  const buttonLook = 'min-h-11! flex-1 px-3! text-sm!'
+  const buttonLook = 'flex-1 px-3!'
 
   return (
     <div
@@ -535,7 +535,7 @@ function PhoneRow(props: PhoneRowProps) {
               return (
                 <div key={name} className="flex items-start justify-between gap-4">
                   <dt className="shrink-0 text-muted dark:text-blue-200">{field.heading ?? field.label}</dt>
-                  <dd className="min-w-0 text-right font-bold tabular-nums">
+                  <dd className="min-w-0 text-right font-medium tabular-nums">
                     <CellValue field={field} row={row} lookups={lookups} onProblem={onProblem} />
                   </dd>
                 </div>
@@ -547,7 +547,7 @@ function PhoneRow(props: PhoneRowProps) {
               {page && (
                 <Link
                   to={page}
-                  className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-blue-100 px-3 text-sm font-bold text-blue-700 dark:bg-blue-900 dark:text-blue-100"
+                  className="pill flex-1 bg-blue-100 px-3 text-blue-700 dark:bg-blue-900 dark:text-blue-100"
                 >
                   Details
                 </Link>
@@ -567,7 +567,7 @@ function PhoneRow(props: PhoneRowProps) {
                   href={link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-blue-100 px-3 text-sm font-bold text-blue-700 dark:bg-blue-900 dark:text-blue-100"
+                  className="pill flex-1 bg-blue-100 px-3 text-blue-700 dark:bg-blue-900 dark:text-blue-100"
                 >
                   <ExternalLink aria-hidden className="size-4.5" />
                   Open link

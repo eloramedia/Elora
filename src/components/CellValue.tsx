@@ -8,7 +8,7 @@ import type { Row, Settings } from '../lib/types.ts'
 import { StatusLabel } from './ui.tsx'
 
 const linkLook =
-  'inline-flex min-h-11 items-center font-bold text-blue-700 underline-offset-4 hover:underline dark:text-blue-300'
+  'inline-flex min-h-11 items-center font-medium text-blue-700 underline-offset-4 hover:underline dark:text-blue-300'
 
 /** A field in words, or null when it is empty. Search looks through the same words. */
 export function cellText(

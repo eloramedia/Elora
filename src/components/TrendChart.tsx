@@ -37,12 +37,12 @@ export default function TrendChart({ months, withIncome, symbol, money }: Props)
     <div>
       <ul className="mb-4 flex flex-wrap gap-x-5 gap-y-1 text-sm">
         {lines.map((line) => (
-          <li key={line.key} className="flex items-center gap-2 font-semibold">
+          <li key={line.key} className="flex items-center gap-2 font-medium">
             <span aria-hidden style={{ background: line.color }} className="h-1 w-4.5 rounded-full" />
             <span className="text-muted dark:text-blue-200">
               {line.name}, {last.label}
             </span>
-            <span className="font-extrabold tabular-nums">{money(last[line.key])}</span>
+            <span className="font-medium tabular-nums">{money(last[line.key])}</span>
           </li>
         ))}
       </ul>
@@ -72,7 +72,7 @@ export default function TrendChart({ months, withIncome, symbol, money }: Props)
                 if (!active || !month) return null
                 return (
                   <div className="rounded-2xl border border-blue-200 bg-white px-4 py-3 text-sm shadow-soft dark:border-blue-800 dark:bg-blue-950">
-                    <p className="mb-1.5 font-bold">{month.month}</p>
+                    <p className="mb-1.5 font-medium">{month.month}</p>
                     {lines.map((line) => (
                       <p key={line.key} className="flex items-center gap-2">
                         <span style={{ background: line.color }} className="h-1 w-3 rounded-full" />

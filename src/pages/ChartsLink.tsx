@@ -102,7 +102,7 @@ export default function ChartsLink() {
                     href={address}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex min-h-12 items-center gap-2 rounded-full px-5 font-bold ring-1 ring-blue-200 ring-inset transition-colors hover:text-brand-700 dark:ring-blue-800 dark:hover:text-brand-300"
+                    className="pill ring-1 ring-blue-200 ring-inset transition-colors hover:text-brand-700 dark:ring-blue-800 dark:hover:text-brand-300"
                   >
                     <ExternalLink aria-hidden className="size-5" />
                     See what they see
@@ -112,7 +112,7 @@ export default function ChartsLink() {
             )}
             <div className="flex items-center gap-4">
               <div className="min-w-0 flex-1">
-                <p className="font-bold">Show money amounts</p>
+                <p className="font-medium">Show money amounts</p>
                 <p className="text-sm text-muted dark:text-blue-200">
                   {amounts
                     ? 'Everyone with the link sees your real income and spending.'

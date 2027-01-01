@@ -69,8 +69,8 @@ function DayLine({ title, date, items, money, onAdd, role }: DayLineProps) {
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5">
       <div className="min-w-0 flex-1">
-        <h3 className="font-extrabold">
-          {title} <span className="font-semibold text-muted dark:text-blue-200">{date}</span>
+        <h3 className="font-bold">
+          {title} <span className="font-medium text-muted dark:text-blue-200">{date}</span>
         </h3>
         <p className="text-sm text-muted dark:text-blue-200">
           {items.length
@@ -78,7 +78,7 @@ function DayLine({ title, date, items, money, onAdd, role }: DayLineProps) {
             : 'Nothing added yet'}
         </p>
       </div>
-      <p className="font-extrabold tabular-nums sm:order-last sm:w-36 sm:text-right">{money(totalSpent(items))}</p>
+      <p className="font-medium tabular-nums sm:order-last sm:w-36 sm:text-right">{money(totalSpent(items))}</p>
       {buttons.length > 0 && (
         <div className="flex gap-2 max-sm:w-full">
           {buttons.map(({ table, label }) => (
@@ -88,7 +88,7 @@ function DayLine({ title, date, items, money, onAdd, role }: DayLineProps) {
               icon={<Plus aria-hidden className="size-4" />}
               aria-label={`${label} on ${title}`}
               onClick={() => onAdd!(table)}
-              className="min-h-11! px-4! text-sm! max-sm:flex-1"
+              className="max-sm:flex-1"
             >
               {label}
             </Button>
@@ -206,7 +206,7 @@ export default function EventDetail() {
                     ) : (
                       <Link
                         to={`/clients/${event.client_id}`}
-                        className="inline-flex min-h-11 items-center font-bold text-blue-700 underline underline-offset-4 dark:text-blue-300"
+                        className="inline-flex min-h-11 items-center font-medium text-blue-700 underline underline-offset-4 dark:text-blue-300"
                       >
                         {clientName}
                       </Link>
@@ -342,7 +342,7 @@ export default function EventDetail() {
                 {payments.length > 0 && (
                   <Link
                     to="/entries/client_payments"
-                    className="inline-flex min-h-11 items-center font-bold text-blue-700 underline underline-offset-4 dark:text-blue-300"
+                    className="inline-flex min-h-11 items-center font-medium text-blue-700 underline underline-offset-4 dark:text-blue-300"
                   >
                     Change or delete a payment
                   </Link>
@@ -437,7 +437,7 @@ export default function EventDetail() {
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <h3 className="font-extrabold break-words">{video.title}</h3>
+                        <h3 className="font-bold break-words">{video.title}</h3>
                         <p className="text-sm text-muted dark:text-blue-200">
                           {join(
                             video.duration_minutes && `${showCount(Number(video.duration_minutes))} min`,
@@ -479,7 +479,7 @@ export default function EventDetail() {
                                       href={String(check.video_url)}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="inline-flex min-h-11 items-center font-bold text-blue-700 underline underline-offset-4 dark:text-blue-300"
+                                      className="inline-flex min-h-11 items-center font-medium text-blue-700 underline underline-offset-4 dark:text-blue-300"
                                     >
                                       {check.platform}
                                     </a>
@@ -489,7 +489,7 @@ export default function EventDetail() {
                                 </td>
                                 <td className="pr-3 whitespace-nowrap">{showDate(String(check.date_checked))}</td>
                                 {COUNTS.map((count) => (
-                                  <td key={count} className="pl-3 text-right font-bold tabular-nums">
+                                  <td key={count} className="pl-3 text-right font-medium tabular-nums">
                                     {showCount(Number(check[count]))}
                                   </td>
                                 ))}

@@ -110,7 +110,7 @@ function PlainTable({ table }: { table: ReportTable }) {
             </tr>
           ))}
           {table.total && (
-            <tr className="font-extrabold">
+            <tr className="font-medium">
               {table.total.map((cell, at) => (
                 <td key={table.columns[at].header} className={`${cellLook} ${side(at)}`}>
                   {cell}
@@ -515,7 +515,7 @@ export default function Reports() {
               onChange={(next) => set({ period: monthPeriod(format(next, 'yyyy-MM')) })}
             />
           ) : (
-            <p className="min-w-0 font-bold">{periodInWords(period)}</p>
+            <p className="min-w-0 font-medium">{periodInWords(period)}</p>
           )}
           <Button
             variant="secondary"
@@ -531,7 +531,7 @@ export default function Reports() {
           <button
             type="button"
             onClick={clear}
-            className="mt-3 min-h-11 font-bold text-blue-700 underline-offset-4 hover:underline dark:text-blue-300"
+            className="mt-3 min-h-11 font-medium text-blue-700 underline-offset-4 hover:underline dark:text-blue-300"
           >
             Clear filters
           </button>
@@ -561,7 +561,7 @@ export default function Reports() {
         ) : nothingYet ? (
           <Empty>
             Nothing has been added yet.{' '}
-            <Link to="/entries" className="font-bold text-blue-700 underline underline-offset-4 dark:text-blue-300">
+            <Link to="/entries" className="font-medium text-blue-700 underline underline-offset-4 dark:text-blue-300">
               Add your first entry
             </Link>
             {admin && ', and its charts and PDF appear here.'}
@@ -571,7 +571,7 @@ export default function Reports() {
         )}
         {count > 0 && tab !== 'overview' && (
           <div className="flex flex-col items-center gap-3">
-            <p role="status" className="text-sm font-bold text-muted dark:text-blue-200">
+            <p role="status" className="text-sm font-medium text-muted dark:text-blue-200">
               {count > limit ? `${showCount(limit)} of ${showCount(count)} shown` : `${showCount(count)} shown`}
             </p>
             {count > limit && (

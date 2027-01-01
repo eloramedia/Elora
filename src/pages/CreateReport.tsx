@@ -117,7 +117,7 @@ export default function CreateReport() {
             Want to filter by category, event or person?{' '}
             <Link
               to="/reports"
-              className="inline-flex min-h-11 items-center font-bold text-blue-700 underline underline-offset-4 dark:text-blue-300"
+              className="inline-flex min-h-11 items-center font-medium text-blue-700 underline underline-offset-4 dark:text-blue-300"
             >
               Open filtered reports
             </Link>
@@ -140,7 +140,7 @@ export default function CreateReport() {
                 <Icon />
               </IconBadge>
               <span className="min-w-0">
-                <span className="block font-bold">{name}</span>
+                <span className="block font-medium">{name}</span>
                 <span className="block text-sm text-muted dark:text-blue-200">{help}</span>
               </span>
             </label>
@@ -231,7 +231,7 @@ export default function CreateReport() {
           </div>
           {report ? (
             <section aria-label="Preview" className="min-w-0 rounded-3xl bg-blue-50 p-3 sm:p-5 dark:bg-blue-950">
-              <h2 className="mb-3 px-1 text-lg font-extrabold">Preview</h2>
+              <h2 className="mb-3 px-1 text-lg font-bold">Preview</h2>
               <div className="shadow-soft">
                 <ReportPaper report={report} />
               </div>

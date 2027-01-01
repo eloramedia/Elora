@@ -126,7 +126,7 @@ export default function ClientDetail() {
         <PeriodFields period={period} onChange={setPeriod} />
       </div>
       {client.income > 0 && all.length > 1 && (
-        <p className="font-bold">
+        <p className="font-medium">
           Number {place} of your {showCount(all.length)} clients by income, with {share(client.income, income)} of the
           total.
         </p>

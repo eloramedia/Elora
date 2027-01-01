@@ -55,7 +55,7 @@ export default function Clients() {
           <Link
             to="/entries/clients"
             state={{ add: true }}
-            className="inline-flex min-h-12 items-center gap-2 rounded-full bg-brand-600 px-6 font-bold text-white transition hover:bg-brand-700 active:scale-[0.96]"
+            className="pill bg-brand-600 text-white transition hover:bg-brand-700 active:scale-[0.96]"
           >
             <Plus aria-hidden className="size-5" />
             Add client
@@ -126,7 +126,7 @@ export default function Clients() {
                     className="-mx-2 flex items-center gap-3 rounded-2xl px-2 py-3.5 transition-colors hover:bg-blue-50 dark:hover:bg-blue-950"
                   >
                     <span
-                      className={`inline-flex size-11 shrink-0 items-center justify-center rounded-full font-extrabold tabular-nums ${
+                      className={`inline-flex size-11 shrink-0 items-center justify-center rounded-full font-medium tabular-nums ${
                         index === 0 && amount > 0
                           ? 'bg-blue-600 text-white'
                           : 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-200'
@@ -135,7 +135,7 @@ export default function Clients() {
                       {index + 1}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap justify-between gap-x-3 font-bold">
+                      <span className="flex flex-wrap justify-between gap-x-3 font-medium">
                         <span className="min-w-0 break-words">{client.name}</span>
                         <span className="tabular-nums">{show(amount)}</span>
                       </span>
@@ -165,7 +165,7 @@ export default function Clients() {
             {withoutClient === 1 ? 'it is' : 'they are'} not counted here.{' '}
             <Link
               to="/entries/events"
-              className="inline-flex min-h-11 items-center font-bold text-blue-700 underline underline-offset-4 dark:text-blue-300"
+              className="inline-flex min-h-11 items-center font-medium text-blue-700 underline underline-offset-4 dark:text-blue-300"
             >
               Open events
             </Link>

@@ -162,7 +162,7 @@ export function InviteDialog({
           instead={
             known && (
               <div role="status" className="space-y-3 rounded-2xl bg-blue-50 p-4 dark:bg-blue-950">
-                <p className="font-semibold">
+                <p className="font-medium">
                   {personName(known)} is already on your team list with this email, so they don't need a new invite.
                   {!known.active && ' Their access is switched off. Restore it under Admin first.'}
                 </p>

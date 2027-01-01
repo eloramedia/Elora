@@ -40,9 +40,9 @@ export default function AuthScreen({ title, cardTitle = title, subtitle, childre
           className="size-24 lg:size-32"
         />
         <div className="min-h-24 flex-1 lg:hidden" />
-        <h1 className="max-w-80 text-4xl leading-none font-extrabold tracking-tight lg:hidden">{title}</h1>
+        <h1 className="max-w-80 text-4xl leading-none font-bold tracking-tight lg:hidden">{title}</h1>
         {subtitle && <p className="text-muted lg:hidden dark:text-blue-200">{subtitle}</p>}
-        <p aria-hidden className="hidden text-7xl leading-none font-extrabold tracking-tight lg:block">
+        <p aria-hidden className="hidden text-7xl leading-none font-bold tracking-tight lg:block">
           Elora Media
           <br />
           Tracker
@@ -51,7 +51,7 @@ export default function AuthScreen({ title, cardTitle = title, subtitle, childre
       <main className="relative w-full px-4 pt-5 pb-7 sm:mx-auto sm:max-w-md lg:flex lg:max-w-none lg:items-center lg:justify-center">
         <div className="animate-rise space-y-5 rounded-4xl bg-white p-6 shadow-soft lg:w-full lg:max-w-108 lg:p-9 dark:bg-navy-dark dark:ring-1 dark:ring-blue-900">
           <div className="hidden space-y-2 lg:block">
-            <h1 className="text-3xl font-extrabold tracking-tight">{cardTitle}</h1>
+            <h1 className="text-3xl font-bold tracking-tight">{cardTitle}</h1>
             {subtitle && <p className="text-muted dark:text-blue-200">{subtitle}</p>}
           </div>
           {children}

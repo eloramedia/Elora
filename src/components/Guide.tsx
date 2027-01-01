@@ -48,7 +48,7 @@ export default function Guide({ onDashboard = false }: { onDashboard?: boolean }
     <Card className="min-w-0">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h2 className="text-xl font-extrabold tracking-tight">{next < 0 ? "You're all set" : 'Get started'}</h2>
+          <h2 className="text-xl font-bold tracking-tight">{next < 0 ? "You're all set" : 'Get started'}</h2>
           <p className="mt-1 text-sm text-muted dark:text-blue-200">
             {count} of {steps.length} done.
             {next >= 0 && ' Go in this order, and every form will have what it asks for.'}
@@ -88,7 +88,7 @@ export default function Guide({ onDashboard = false }: { onDashboard?: boolean }
             >
               <span
                 aria-hidden
-                className={`flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${
+                className={`flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-medium ${
                   done[index]
                     ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
                     : index === next
@@ -99,7 +99,7 @@ export default function Guide({ onDashboard = false }: { onDashboard?: boolean }
                 {done[index] ? <Check className="size-5" strokeWidth={3} /> : index + 1}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block font-bold">
+                <span className="block font-medium">
                   {step.title}
                   {done[index] && <span className="sr-only">, done</span>}
                 </span>

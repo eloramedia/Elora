@@ -26,7 +26,7 @@ function Picked({ items, onRemove }: { items: { value: string; label: string }[]
             type="button"
             aria-label={`Remove ${label}`}
             onClick={() => onRemove(value)}
-            className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-full bg-blue-100 px-4 text-sm font-bold text-blue-700 transition-colors hover:bg-blue-200 dark:bg-blue-900 dark:text-blue-100"
+            className="pill max-w-full bg-blue-100 text-blue-700 transition-colors hover:bg-blue-200 dark:bg-blue-900 dark:text-blue-100"
           >
             <span className="truncate">{label}</span>
             <X aria-hidden className="size-4 shrink-0" />
@@ -187,7 +187,7 @@ export default function PersonForm({ person, people, events, onClose, onSaved }:
           />
         </Field>
         <div className="flex items-center justify-between gap-4">
-          <p className="text-sm font-bold">WhatsApp is the same number</p>
+          <p className="text-sm font-medium">WhatsApp is the same number</p>
           <Switch label="WhatsApp is the same number" checked={same} onChange={setSame} />
         </div>
         {!same && (
@@ -215,9 +215,9 @@ export default function PersonForm({ person, people, events, onClose, onSaved }:
           />
         </Field>
         {twin && (
-          <div role="status" className="rounded-2xl bg-amber-100 p-4 text-sm font-semibold text-amber-950">
+          <div role="status" className="rounded-2xl bg-amber-100 p-4 text-sm font-medium text-amber-950">
             {twin.full_name} is already saved with this number or email.{' '}
-            <Link to={`/people/${twin.id}`} className="inline-flex min-h-11 items-center font-bold underline">
+            <Link to={`/people/${twin.id}`} className="inline-flex min-h-11 items-center font-medium underline">
               Open {twin.full_name}
             </Link>
             <p>You can still save this person, for example when a family shares a phone.</p>
@@ -306,14 +306,14 @@ export default function PersonForm({ person, people, events, onClose, onSaved }:
           </datalist>
         </Field>
         <fieldset>
-          <legend className="mb-2 text-sm font-bold">
-            How they feel <span className="font-medium text-muted dark:text-blue-200">(optional, choose any)</span>
+          <legend className="mb-2 text-sm font-medium">
+            How they feel <span className="font-normal text-muted dark:text-blue-200">(optional, choose any)</span>
           </legend>
           <div className="flex flex-wrap gap-2">
             {feelings.map((feeling) => (
               <label
                 key={feeling}
-                className="relative inline-flex min-h-11 cursor-pointer items-center rounded-full px-5 text-sm font-bold ring-1 ring-blue-200 ring-inset transition-colors has-checked:bg-blue-600 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue-600 dark:ring-blue-800"
+                className="pill cursor-pointer ring-1 ring-blue-200 ring-inset transition-colors has-checked:bg-blue-600 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue-600 dark:ring-blue-800"
               >
                 <input
                   type="checkbox"

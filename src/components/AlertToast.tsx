@@ -25,7 +25,7 @@ export default function AlertToast() {
               <Bell />
             </IconBadge>
             <span className="min-w-0">
-              <span className="block font-extrabold break-words">{arrived.title}</span>
+              <span className="block font-medium break-words">{arrived.title}</span>
               <span className="line-clamp-2 text-sm break-words text-muted dark:text-blue-200">{arrived.body}</span>
             </span>
           </Link>

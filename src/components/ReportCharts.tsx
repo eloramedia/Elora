@@ -11,9 +11,9 @@ function Bars({ chart }: { chart: Chart }) {
         // Two events can share a name, and a chart never changes its order.
         // oxlint-disable-next-line react/no-array-index-key
         <li key={index}>
-          <p className="flex justify-between gap-3 text-sm font-semibold">
+          <p className="flex justify-between gap-3 text-sm font-medium">
             <span className="min-w-0 break-words">{bar.label}</span>
-            <span className="shrink-0 font-bold tabular-nums">{bar.text}</span>
+            <span className="shrink-0 font-medium tabular-nums">{bar.text}</span>
           </p>
           <div aria-hidden className="mt-1 h-2 rounded-full bg-(--chart-grid)">
             <div
@@ -36,7 +36,7 @@ function Columns({ chart }: { chart: Chart }) {
   return (
     <div>
       {chart.names && (
-        <ul className="mb-2 flex flex-wrap gap-x-5 text-sm font-semibold">
+        <ul className="mb-2 flex flex-wrap gap-x-5 text-sm font-medium">
           {chart.names.map((name, index) => (
             <li key={name} className="flex items-center gap-2">
               <span
@@ -51,7 +51,7 @@ function Columns({ chart }: { chart: Chart }) {
       )}
       <p className="mb-3 text-sm text-(--chart-text)">
         {chosen === null && 'Highest: '}
-        {shown.label}, <strong className="font-bold text-(--chart-ink) tabular-nums">{inFull(chart, shown)}</strong>
+        {shown.label}, <strong className="font-medium text-(--chart-ink) tabular-nums">{inFull(chart, shown)}</strong>
       </p>
       <div aria-hidden onPointerLeave={() => setChosen(null)}>
         <div className="flex h-40 items-stretch border-b border-(--chart-text)">
@@ -115,7 +115,7 @@ export default function ReportCharts({ charts = [], points = [], paper = false }
   const drawn = worthDrawing(charts)
   const Title = paper ? 'h3' : 'h2'
   const box = `min-w-0 break-inside-avoid rounded-3xl border border-(--chart-grid) ${paper ? 'p-4' : 'p-5'}`
-  const title = paper ? 'mb-3 text-base font-extrabold' : 'mb-4 text-xl font-extrabold tracking-tight'
+  const title = paper ? 'mb-3 text-base font-bold' : 'mb-4 text-xl font-bold tracking-tight'
   return (
     <>
       {points.length > 0 && (
