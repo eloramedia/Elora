@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useAuth } from '../lib/auth.tsx'
-import { MISSING, showChoice, showCount, showDate, showMoney } from '../lib/format.ts'
+import { MISSING, showChoice, showCount, showDates, showMoney } from '../lib/format.ts'
 import type { LinkKind, Lookups } from '../lib/lookups.tsx'
 import { openReceipt } from '../lib/receipts.ts'
-import type { Field } from '../lib/tables.ts'
+import { isShown, type Field } from '../lib/tables.ts'
 import type { Row, Settings } from '../lib/types.ts'
 import { StatusLabel } from './ui.tsx'
 
@@ -12,16 +12,18 @@ const linkLook =
 
 /** A field in words, or null when it is empty. Search looks through the same words. */
 export function cellText(
-  field: Pick<Field, 'name' | 'kind' | 'unit'>,
+  field: Pick<Field, 'name' | 'kind' | 'unit' | 'onlyWhen' | 'until'>,
   row: Row,
   lookups: Lookups,
   settings: Settings | null,
 ): string | null {
   const value = row[field.name]
   if (value === null || value === undefined || value === '') return null
+  // The activity log shows only what changed, so the other field can be missing there.
+  if (field.onlyWhen && row[field.onlyWhen.field] && !isShown(field, row)) return field.onlyWhen.otherwise ?? null
   switch (field.kind) {
     case 'date':
-      return showDate(String(value))
+      return showDates(String(value), field.until && row[field.until])
     case 'money':
       return showMoney(Number(value), settings)
     case 'count':

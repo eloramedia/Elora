@@ -23,6 +23,25 @@ export function showDay(date: string): string {
   return format(parseISO(date), 'd MMM')
 }
 
+/** "2027-01-05" becomes "Tue 5 Jan". */
+export function showWeekday(date: string): string {
+  return format(parseISO(date), 'EEE d MMM')
+}
+
+/** One day, or "5 to 7 Mar 2027" for something that runs over several days. */
+export function showDates(from: string, to?: unknown): string {
+  if (!to || to === from) return showDate(from)
+  const last = String(to)
+  const start =
+    from.slice(0, 7) === last.slice(0, 7) ? 'd' : from.slice(0, 4) === last.slice(0, 4) ? 'd MMM' : 'd MMM yyyy'
+  return `${format(parseISO(from), start)} to ${showDate(last)}`
+}
+
+/** "Grace Church, Youth Conference". The client is left out when the title already names them. */
+export function eventName(title: string, client: string | null | undefined): string {
+  return client && !title.toLowerCase().includes(client.toLowerCase()) ? `${client}, ${title}` : title
+}
+
 /** ₦1,250,000.00 or -₦5,000.00 */
 export function showMoney(amount: number, settings: Settings | null): string {
   const digits = Math.abs(amount).toLocaleString(settings?.locale ?? 'en-NG', {

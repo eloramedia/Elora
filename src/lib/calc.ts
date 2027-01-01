@@ -1,6 +1,6 @@
 // Every calculation in the app, once. Screens, reports and the weekly email all use these,
 // so the same number can never differ between two places. Nothing here touches the browser.
-import { addDays, endOfMonth, format, parseISO, startOfMonth, startOfWeek, subWeeks } from 'date-fns'
+import { addDays, eachDayOfInterval, endOfMonth, format, parseISO, startOfMonth, startOfWeek, subWeeks } from 'date-fns'
 import type { Row } from './types.ts'
 
 /** Adds in whole kobo, because adding decimals directly drifts. */
@@ -66,6 +66,13 @@ export function periodInWords({ from, to }: Period): string {
   if (from === to) return format(parseISO(from), long)
   const start = from.slice(0, 7) === to.slice(0, 7) ? 'd' : from.slice(0, 4) === to.slice(0, 4) ? 'd MMMM' : long
   return `${format(parseISO(from), start)} to ${format(parseISO(to), long)}`
+}
+
+/** Every day from the first to the last. */
+export function daysOf(first: string, last: unknown): string[] {
+  const start = parseISO(first)
+  const end = last ? parseISO(String(last)) : start
+  return end < start ? [first] : eachDayOfInterval({ start, end }).map(iso)
 }
 
 /* ---------- Spending ---------- */
@@ -146,6 +153,10 @@ export function spendingList({ expenses, purchases, logistics, assignments }: Sp
 }
 
 export const totalSpent = (list: Spend[]) => sumOf(list, (item) => item.amount)
+
+/** An event without a fee, or a job without pay. */
+export const isVoluntary = (row: Row | EventProfit) =>
+  row.work_type === 'voluntary' || ('pay_status' in row && row.pay_status === 'voluntary')
 
 /** Jobs that have not been paid yet. */
 export const unpaidJobs = (jobs: Row[]) => jobs.filter((job) => job.pay_status === 'unpaid')
@@ -250,6 +261,9 @@ export interface EventProfit {
   logistics_total: number
   team_pay_total: number
   profit: number
+  /** Empty for an event of one day. */
+  end_date: string | null
+  work_type: 'paid_event' | 'voluntary'
 }
 
 export function totalCosts(event: EventProfit): number {
@@ -258,3 +272,65 @@ export function totalCosts(event: EventProfit): number {
     (amount) => amount,
   )
 }
+
+/* ---------- Clients ---------- */
+
+export interface ClientFigures {
+  id: string
+  name: string
+  type: string | null
+  /** Newest first. */
+  events: EventProfit[]
+  voluntary: number
+  income: number
+  received: number
+  owed: number
+  costs: number
+  profit: number
+  videos: Row[]
+  views: number
+}
+
+export interface ClientSources {
+  clients: Row[]
+  event_profit: EventProfit[]
+  client_payments: Row[]
+  records: Row[]
+  video_metrics: Row[]
+}
+
+/** What each client brought in and cost, from their events in this period. */
+export function clientFigures(data: ClientSources, period: Period): ClientFigures[] {
+  const views = new Map(viewsPerVideo(data.video_metrics).map((video) => [video.id, video.views]))
+  return data.clients.map((client) => {
+    const events = data.event_profit
+      .filter((event) => event.client_id === client.id && isWithin(event.event_date, period))
+      .sort((a, b) => b.event_date.localeCompare(a.event_date))
+    const ids = new Set(events.map((event) => event.event_id))
+    const fees = events.map((event) => feeStatus(event.event_id, event.fee_charged, data.client_payments))
+    const videos = data.records.filter((video) => ids.has(text(video.event_id)))
+    return {
+      id: client.id,
+      name: text(client.name),
+      type: textOrNull(client.client_type),
+      events,
+      voluntary: events.filter(isVoluntary).length,
+      income: sumOf(events, (event) => event.fee_charged),
+      received: sumOf(fees, (fee) => fee.received),
+      owed: sumOf(fees, (fee) => fee.owed),
+      costs: sumOf(events, totalCosts),
+      profit: sumOf(events, (event) => event.profit),
+      videos,
+      views: sumOf(videos, (video) => views.get(video.id)),
+    }
+  })
+}
+
+export const rankings = ['income', 'profit', 'events', 'views'] as const
+export type Ranking = (typeof rankings)[number]
+
+export const rankedBy = (client: ClientFigures, by: Ranking) => (by === 'events' ? client.events.length : client[by])
+
+/** Best first, then A to Z. */
+export const rankClients = (clients: ClientFigures[], by: Ranking) =>
+  clients.toSorted((a, b) => rankedBy(b, by) - rankedBy(a, by) || a.name.localeCompare(b.name))

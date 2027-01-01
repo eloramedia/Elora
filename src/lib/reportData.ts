@@ -5,6 +5,7 @@ import { format } from 'date-fns'
 import {
   activePlans,
   feeStatus,
+  isVoluntary,
   isWithin,
   lastWeek,
   monthlyCost,
@@ -23,7 +24,7 @@ import {
   type Spend,
   type SpendingRows,
 } from './calc.ts'
-import { MISSING, showChoice, showCount, showDate, showMoney } from './format.ts'
+import { eventName, MISSING, showChoice, showCount, showDate, showDates, showMoney } from './format.ts'
 import {
   barChart,
   compareOverTime,
@@ -84,12 +85,24 @@ export const staysOnOneLine = ({ header, right }: ReportTable['columns'][number]
 const day = (value: unknown) => (value ? showDate(String(value)) : MISSING)
 const words = (value: unknown) => (value ? String(value) : MISSING)
 const choice = (value: unknown) => (value ? showChoice(String(value)) : MISSING)
+const eventDays = (event: Row | EventProfit) =>
+  event.event_date ? showDates(String(event.event_date), event.end_date) : MISSING
+const nameOfEvent = (event: EventProfit) => eventName(event.title, event.client_name)
+const voluntaryNote = (events: EventProfit[]) =>
+  events.some(isVoluntary) ? ' Voluntary events have no fee, so they only show their costs.' : ''
 const newestFirst = (field: string) => (a: Row, b: Row) => String(b[field] ?? '').localeCompare(String(a[field] ?? ''))
 
 function helpers({ settings, nameOf }: ReportContext) {
   const money = (amount: number) => showMoney(amount, settings)
   return {
     money,
+    /** The profit of one event. Voluntary work only has costs, which is not a loss. */
+    result: (event: EventProfit): Cell =>
+      isVoluntary(event)
+        ? money(Number(event.profit))
+        : { text: money(Number(event.profit)), tone: event.profit < 0 ? 'bad' : 'good' },
+    fee: (event: Row | EventProfit) => (isVoluntary(event) ? 'Voluntary' : money(Number(event.fee_charged))),
+    pay: (job: Row) => (isVoluntary(job) ? MISSING : money(Number(job.pay_amount))),
     profit: (amount: number): Cell => ({ text: money(amount), tone: amount < 0 ? 'bad' : 'good' }),
     name: (kind: Parameters<typeof nameOf>[0], id: unknown) => (id ? (nameOf(kind, String(id)) ?? MISSING) : MISSING),
   }
@@ -175,7 +188,7 @@ function viewGroups(checks: Row[], context: ReportContext) {
   return { videos: views('record_id', (id) => name('video', id)), platforms: views('platform', words) }
 }
 
-function viewCharts(checks: Row[], context: ReportContext): Chart[] {
+export function viewCharts(checks: Row[], context: ReportContext): Chart[] {
   const { videos, platforms } = viewGroups(checks, context)
   return [
     barChart('Views per video', 'income', videos, showCount),
@@ -252,7 +265,7 @@ export interface SummaryRows extends SpendingRows {
 }
 
 export function summaryReport(data: SummaryRows, period: Period, text: ReportText, context: ReportContext): Report {
-  const { money, profit } = helpers(context)
+  const { money, result, fee } = helpers(context)
   const spending = spendingList(data).filter((item) => isWithin(item.date, period))
   const events = data.event_profit
     .filter((event) => isWithin(event.event_date, period))
@@ -315,12 +328,12 @@ export function summaryReport(data: SummaryRows, period: Period, text: ReportTex
           { header: 'Profit', right: true },
         ],
         rows: events.map((event) => [
-          day(event.event_date),
+          eventDays(event),
           event.title,
           words(event.client_name),
-          money(event.fee_charged),
+          fee(event),
           money(totalCosts(event)),
-          profit(event.profit),
+          result(event),
         ]),
         total: [
           'Total',
@@ -330,7 +343,7 @@ export function summaryReport(data: SummaryRows, period: Period, text: ReportTex
           money(sumOf(events, totalCosts)),
           money(sumOf(events, (event) => event.profit)),
         ],
-        note: 'Costs are everything linked to the event, even if it was paid in another month.',
+        note: `Costs are everything linked to the event, even if it was paid in another month.${voluntaryNote(events)}`,
         empty: 'No events in this period.',
       },
       clientMoneyTable(events, data.client_payments, context),
@@ -358,14 +371,17 @@ export function summaryReport(data: SummaryRows, period: Period, text: ReportTex
 
 /** Fee, received and still owed for each event, with the sums. */
 function clientMoney(events: EventProfit[], payments: Row[]) {
-  const rows = events.map((event) => ({ event, ...feeStatus(event.event_id, event.fee_charged, payments) }))
+  const rows = events
+    .map((event) => ({ event, ...feeStatus(event.event_id, event.fee_charged, payments) }))
+    // Nothing is owed for voluntary work, but a gift still counts.
+    .filter((row) => !isVoluntary(row.event) || row.received > 0)
   return { rows, received: sumOf(rows, (row) => row.received), owed: sumOf(rows, (row) => row.owed) }
 }
 
 function clientMoneyTable(events: EventProfit[], payments: Row[], context: ReportContext): ReportTable {
   const { money } = helpers(context)
   const { rows, received, owed } = clientMoney(events, payments)
-  const extra = rows.some((row) => row.extra > 0)
+  const extra = rows.some((row) => row.extra > 0 && !isVoluntary(row.event))
   return {
     title: 'What clients have paid',
     columns: [
@@ -376,7 +392,7 @@ function clientMoneyTable(events: EventProfit[], payments: Row[], context: Repor
     rows: rows.map((row) => [
       row.event.title,
       words(row.event.client_name),
-      money(row.fee),
+      isVoluntary(row.event) ? 'Voluntary' : money(row.fee),
       money(row.received),
       row.owed > 0 ? { text: money(row.owed), tone: 'bad' } : money(0),
     ]),
@@ -389,9 +405,11 @@ function clientMoneyTable(events: EventProfit[], payments: Row[], context: Repor
 /** How many events made a profit or a loss, and how much. */
 function profitAndLossTable(events: EventProfit[], context: ReportContext): ReportTable {
   const { money, profit } = helpers(context)
-  const gains = events.filter((event) => event.profit > 0)
-  const losses = events.filter((event) => event.profit < 0)
-  const even = events.length - gains.length - losses.length
+  const free = events.filter(isVoluntary)
+  const paid = events.filter((event) => !isVoluntary(event))
+  const gains = paid.filter((event) => event.profit > 0)
+  const losses = paid.filter((event) => event.profit < 0)
+  const even = paid.length - gains.length - losses.length
   const total = (list: EventProfit[]) => sumOf(list, (event) => event.profit)
   return {
     title: 'Profits and losses',
@@ -401,6 +419,7 @@ function profitAndLossTable(events: EventProfit[], context: ReportContext): Repo
           ['Made a profit', showCount(gains.length), { text: money(total(gains)), tone: 'good' }],
           ['Made a loss', showCount(losses.length), losses.length ? profit(total(losses)) : money(0)],
           ...(even ? [['Broke even', showCount(even), money(0)]] : []),
+          ...(free.length ? [['Voluntary, costs only', showCount(free.length), money(total(free))]] : []),
         ]
       : [],
     total: ['Together', showCount(events.length), money(total(events))],
@@ -410,7 +429,7 @@ function profitAndLossTable(events: EventProfit[], context: ReportContext): Repo
 
 /** What was charged and spent for each event, with every kind of production cost. */
 function productionTable(events: EventProfit[], context: ReportContext): ReportTable {
-  const { money, profit } = helpers(context)
+  const { money, result, fee } = helpers(context)
   const fields = ['fee_charged', 'expenses_total', 'purchases_total', 'logistics_total', 'team_pay_total'] as const
   return {
     title: 'Fee and production cost for each event',
@@ -424,10 +443,11 @@ function productionTable(events: EventProfit[], context: ReportContext): ReportT
       ),
     ],
     rows: events.map((event) => [
-      event.title,
-      ...fields.map((field) => money(Number(event[field]))),
+      nameOfEvent(event),
+      fee(event),
+      ...fields.slice(1).map((field) => money(Number(event[field]))),
       money(totalCosts(event)),
-      profit(Number(event.profit)),
+      result(event),
     ]),
     total: [
       'Total',
@@ -435,7 +455,7 @@ function productionTable(events: EventProfit[], context: ReportContext): ReportT
       money(sumOf(events, totalCosts)),
       money(sumOf(events, (event) => event.profit)),
     ],
-    note: 'Costs are everything linked to the event, even if it was paid in another month.',
+    note: `Costs are everything linked to the event, even if it was paid in another month.${voluntaryNote(events)}`,
     empty: 'No events in this period.',
   }
 }
@@ -494,7 +514,8 @@ export function overviewReport(
   const categories = spendingGroups(now.spending, context).categories
   const newest = now.events.toSorted((a, b) => b.event_date.localeCompare(a.event_date))
   const byProfit = now.events.toSorted((a, b) => Number(b.profit) - Number(a.profit))
-  const losses = now.events.filter((event) => event.profit < 0)
+  const free = now.events.filter(isVoluntary)
+  const losses = now.events.filter((event) => event.profit < 0 && !isVoluntary(event))
   const comparison: ReportTable[] =
     before && old
       ? [
@@ -530,11 +551,16 @@ export function overviewReport(
       ...(now.profit < 0 ? [`You spent ${money(-now.profit)} more than you earned.`] : []),
       ...biggest(categories, now.costs, 'is the biggest cost'),
       ...(byProfit.length > 1 && byProfit[0].profit > 0
-        ? [`${byProfit[0].title} made the most profit: ${money(Number(byProfit[0].profit))}.`]
+        ? [`${nameOfEvent(byProfit[0])} made the most profit: ${money(Number(byProfit[0].profit))}.`]
         : []),
       ...(losses.length > 0
         ? [
-            `${losses.length === 1 ? `${losses[0].title} made a loss` : `${losses.length} events made a loss`} of ${money(sumOf(losses, (event) => -event.profit))}.`,
+            `${losses.length === 1 ? `${nameOfEvent(losses[0])} made a loss` : `${losses.length} events made a loss`} of ${money(sumOf(losses, (event) => -event.profit))}.`,
+          ]
+        : []),
+      ...(free.length > 0
+        ? [
+            `${free.length === 1 ? '1 voluntary event' : `${free.length} voluntary events`} cost you ${money(sumOf(free, totalCosts))}, with no fee charged.`,
           ]
         : []),
       ...(now.unpaidFees > 0 ? [`Clients still owe you ${money(now.unpaidFees)} for these events.`] : []),
@@ -550,7 +576,9 @@ export function overviewReport(
       barChart('Spending by category', 'spending', categories, money),
       profitChart(
         'Profit or loss by event',
-        now.events.map((event) => ({ label: event.title, amount: Number(event.profit) })),
+        now.events
+          .filter((event) => !isVoluntary(event))
+          .map((event) => ({ label: nameOfEvent(event), amount: Number(event.profit) })),
         money,
       ),
     ],
@@ -586,7 +614,8 @@ export function eventReport(
   /** Members see the fee and their own entries, never the totals. */
   limited = false,
 ): Report {
-  const { money, name } = helpers(context)
+  const { money, name, pay, fee: feeOf } = helpers(context)
+  const voluntary = isVoluntary(event)
   const mine = (row: Row) => row.event_id === event.event_id
   const jobs = data.assignments.filter(mine).sort(newestFirst('date_done'))
   const costs = spendingList({ ...data, assignments: [] })
@@ -597,17 +626,17 @@ export function eventReport(
   const ownNote = limited ? 'Showing only your own entries.' : undefined
   return {
     ...text,
-    period: [day(event.event_date), event.client_name, event.location].filter(Boolean).join(' · '),
+    period: [eventDays(event), event.client_name, event.location].filter(Boolean).join(' · '),
     madeBy: context.madeBy,
     boxes: [
-      { label: 'Fee charged', value: money(event.fee_charged) },
+      { label: 'Fee charged', value: feeOf(event) },
       ...(limited
         ? []
         : [
             { label: 'Received from client', value: money(fee.received) },
             { label: 'Still owed by client', value: money(fee.owed) },
             { label: 'Total costs', value: money(totalCosts(event)) },
-            { label: event.profit < 0 ? 'Loss' : 'Profit', value: money(event.profit) },
+            ...(voluntary ? [] : [{ label: event.profit < 0 ? 'Loss' : 'Profit', value: money(event.profit) }]),
             { label: 'Team pay still owed', value: money(payTotal(unpaidJobs(jobs))) },
           ]),
     ],
@@ -637,7 +666,7 @@ export function eventReport(
                 money(Number(payment.amount)),
               ]),
               total: ['Total', '', money(fee.received)],
-              note: fee.extra > 0 ? `The client paid ${money(fee.extra)} more than the fee.` : undefined,
+              note: fee.extra > 0 && !voluntary ? `The client paid ${money(fee.extra)} more than the fee.` : undefined,
               empty: 'No payments yet.',
             },
           ]),
@@ -655,7 +684,7 @@ export function eventReport(
           choice(job.job_role),
           day(job.date_done),
           choice(job.pay_status),
-          money(Number(job.pay_amount)),
+          pay(job),
         ]),
         total: ['Total', '', '', '', money(payTotal(jobs))],
         note: ownNote,
@@ -701,7 +730,7 @@ export function clientReport(
   text: ReportText,
   context: ReportContext,
 ): Report {
-  const { money } = helpers(context)
+  const { money, fee } = helpers(context)
   const events = data.events
     .filter((event) => event.client_id === clientId && isWithin(event.event_date, period))
     .sort(newestFirst('event_date'))
@@ -726,12 +755,7 @@ export function clientReport(
       {
         title: 'Events',
         columns: [{ header: 'Date' }, { header: 'Event' }, { header: 'Location' }, { header: 'Fee', right: true }],
-        rows: events.map((event) => [
-          day(event.event_date),
-          words(event.title),
-          words(event.location),
-          money(Number(event.fee_charged)),
-        ]),
+        rows: events.map((event) => [eventDays(event), words(event.title), words(event.location), fee(event)]),
         total: ['Total', '', '', fees],
         empty: 'No events in this period.',
       },
@@ -742,6 +766,11 @@ export function clientReport(
 }
 
 /* ---------- Team pay ---------- */
+
+function voluntaryBox(jobs: Row[]) {
+  const count = jobs.filter(isVoluntary).length
+  return count ? [{ label: 'Voluntary jobs', value: showCount(count) }] : []
+}
 
 export interface PayFilter {
   personId: string
@@ -761,7 +790,7 @@ export function filterJobs(jobs: Row[], { personId, payStatus, period }: PayFilt
 }
 
 export function teamPayReport(jobs: Row[], filter: PayFilter, text: ReportText, context: ReportContext): Report {
-  const { money, name } = helpers(context)
+  const { money, name, pay } = helpers(context)
   const shown = filterJobs(jobs, filter)
   const people = payPerPerson(shown, (id) => name('person', id))
   const total = payTotal(shown)
@@ -798,6 +827,7 @@ export function teamPayReport(jobs: Row[], filter: PayFilter, text: ReportText, 
       { label: 'Total pay', value: money(total) },
       { label: 'Paid', value: paid },
       { label: 'Still owed', value: money(owed) },
+      ...voluntaryBox(shown),
     ],
     charts: payCharts(shown, filter.period, context),
     tables: [
@@ -818,7 +848,7 @@ export function teamPayReport(jobs: Row[], filter: PayFilter, text: ReportText, 
           choice(job.job_role),
           name('event', job.event_id),
           choice(job.pay_status),
-          money(Number(job.pay_amount)),
+          pay(job),
         ]),
         total: ['Total', '', '', '', '', money(total)],
         empty: 'No jobs in this period.',
@@ -888,7 +918,7 @@ export function spendingReport(list: Spend[], filtered: Filtered<Spend>, context
 }
 
 export function jobsReport(jobs: Row[], filtered: Filtered<Row>, context: ReportContext): Report {
-  const { money, name } = helpers(context)
+  const { money, name, pay } = helpers(context)
   const total = payTotal(jobs)
   const owed = payTotal(unpaidJobs(jobs))
   const groups = payGroups(jobs, context)
@@ -901,6 +931,7 @@ export function jobsReport(jobs: Row[], filtered: Filtered<Row>, context: Report
       { label: 'Total pay', value: money(total) },
       { label: 'Paid', value: money(sumOf([total, -owed], (amount) => amount)) },
       { label: 'Still owed', value: money(owed) },
+      ...voluntaryBox(jobs),
     ],
     points: [
       ...biggest(groups.people, total, 'earned the most'),
@@ -925,7 +956,7 @@ export function jobsReport(jobs: Row[], filtered: Filtered<Row>, context: Report
           name('event', job.event_id),
           words(job.task_description),
           choice(job.pay_status),
-          money(Number(job.pay_amount)),
+          pay(job),
         ]),
         total: ['Total', '', '', '', '', '', money(total)],
         empty: 'No results for these filters.',
@@ -959,7 +990,7 @@ export function videosReport(checks: Row[], inWords: string, context: ReportCont
 }
 
 export function profitReport(events: EventProfit[], period: string, context: ReportContext): Report {
-  const { money, profit } = helpers(context)
+  const { money, result, fee } = helpers(context)
   const sums = (['fee_charged', 'expenses_total', 'purchases_total', 'logistics_total', 'team_pay_total'] as const).map(
     (field) => money(sumOf(events, (event) => event[field])),
   )
@@ -985,17 +1016,18 @@ export function profitReport(events: EventProfit[], period: string, context: Rep
           })),
         ],
         rows: events.map((event) => [
-          day(event.event_date),
+          eventDays(event),
           event.title,
           words(event.client_name),
-          money(event.fee_charged),
+          fee(event),
           money(event.expenses_total),
           money(event.purchases_total),
           money(event.logistics_total),
           money(event.team_pay_total),
-          profit(event.profit),
+          result(event),
         ]),
         total: ['Total', '', '', ...sums, total],
+        note: voluntaryNote(events).trim() || undefined,
         empty: 'No results for these filters.',
       },
     ],

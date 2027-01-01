@@ -757,6 +757,7 @@ const statusLooks: Record<string, string> = {
   paid: green,
   delivered: green,
   active: green,
+  voluntary: 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-100',
   unpaid: 'bg-brand-100 text-brand-800 dark:bg-brand-950 dark:text-brand-200',
   editing: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
   shot: 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-100',
@@ -1031,7 +1032,7 @@ export function ConfirmDialog({ title, message, action, busy, onConfirm, onCance
 
 interface PageHeaderProps {
   title: string
-  subtitle?: string
+  subtitle?: ReactNode
   actions?: ReactNode
   /** For pages that place their buttons elsewhere on phones. */
   actionsOnComputer?: boolean

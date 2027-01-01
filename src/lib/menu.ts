@@ -1,4 +1,5 @@
 import {
+  Building2,
   ChartPie,
   FileText,
   LayoutDashboard,
@@ -44,6 +45,13 @@ export const menu: MenuItem[] = [
     label: 'Profit per event',
     description: 'Fee minus every cost',
     icon: TrendingUp,
+    roles: ['admin', 'finance', 'viewer'],
+  },
+  {
+    path: '/clients',
+    label: 'Clients',
+    description: 'Your top clients, and a page for each',
+    icon: Building2,
     roles: ['admin', 'finance', 'viewer'],
   },
   {

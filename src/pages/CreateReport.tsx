@@ -10,7 +10,7 @@ import Waiting from '../components/Waiting.tsx'
 import { useAuth } from '../lib/auth.tsx'
 import { monthPeriod, monthsOf } from '../lib/calc.ts'
 import { useBooks } from '../lib/data.ts'
-import { showDate } from '../lib/format.ts'
+import { showDates } from '../lib/format.ts'
 import { personName } from '../lib/lookups.tsx'
 import { clientReport, eventReport, summaryReport, teamPayReport, type Report } from '../lib/reportData.ts'
 
@@ -159,7 +159,7 @@ export default function CreateReport() {
                       placeholder="Choose an event"
                       options={lookups.events.map((each) => ({
                         value: each.id,
-                        label: `${each.title}, ${showDate(each.event_date)}`,
+                        label: `${each.name}, ${showDates(each.event_date, each.end_date)}`,
                       }))}
                     />
                   </Field>
@@ -197,6 +197,7 @@ export default function CreateReport() {
                         { value: '', label: 'All' },
                         { value: 'paid', label: 'Paid' },
                         { value: 'unpaid', label: 'Unpaid' },
+                        { value: 'voluntary', label: 'Voluntary' },
                       ]}
                     />
                   </Field>

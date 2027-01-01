@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import { eventName } from './format.ts'
 import { loadAll } from './load.ts'
 
 export interface Person {
@@ -11,6 +12,10 @@ interface EventName {
   id: string
   title: string
   event_date: string
+  end_date: string | null
+  client_id: string | null
+  /** With the client in front, as lists and dropdowns show it. */
+  name: string
 }
 interface ClientName {
   id: string
@@ -51,13 +56,18 @@ export function LookupsProvider({ children }: { children: ReactNode }) {
   const [names, setNames] = useState<Names | null>(null)
 
   const refresh = useCallback(async () => {
-    const [people, events, clients, videos] = await Promise.all([
+    const [people, loaded, clients, videos] = await Promise.all([
       loadAll<Person>('profiles', 'id, full_name, email, active'),
-      loadAll<EventName>('events', 'id, title, event_date'),
+      loadAll<Omit<EventName, 'name'>>('events', 'id, title, event_date, end_date, client_id'),
       loadAll<ClientName>('clients', 'id, name'),
       loadAll<VideoName>('records', 'id, title'),
     ])
     people.sort((a, b) => personName(a).localeCompare(personName(b)))
+    const clientNames = new Map(clients.map((client) => [client.id, client.name]))
+    const events = loaded.map((event) => ({
+      ...event,
+      name: eventName(event.title, clientNames.get(event.client_id ?? '')),
+    }))
     events.sort((a, b) => b.event_date.localeCompare(a.event_date) || a.title.localeCompare(b.title))
     clients.sort((a, b) => a.name.localeCompare(b.name))
     videos.sort((a, b) => a.title.localeCompare(b.title))
@@ -70,7 +80,7 @@ export function LookupsProvider({ children }: { children: ReactNode }) {
     const current = names ?? nothing
     const maps: Record<LinkKind, Map<string, string>> = {
       person: new Map(current.people.map((person) => [person.id, personName(person)])),
-      event: new Map(current.events.map((event) => [event.id, event.title])),
+      event: new Map(current.events.map((event) => [event.id, event.name])),
       client: new Map(current.clients.map((client) => [client.id, client.name])),
       video: new Map(current.videos.map((video) => [video.id, video.title])),
     }

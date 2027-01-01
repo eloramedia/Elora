@@ -10,6 +10,8 @@ import { emailLink } from './lib/supabase.ts'
 import Account from './pages/Account.tsx'
 import ActivityLog from './pages/ActivityLog.tsx'
 import Admin from './pages/Admin.tsx'
+import ClientDetail from './pages/ClientDetail.tsx'
+import Clients from './pages/Clients.tsx'
 import CreateReport from './pages/CreateReport.tsx'
 import Dashboard from './pages/Dashboard.tsx'
 import Entries from './pages/Entries.tsx'
@@ -97,6 +99,22 @@ function Pages() {
           element={
             <Only path="/profit">
               <Profit />
+            </Only>
+          }
+        />
+        <Route
+          path="/clients"
+          element={
+            <Only path="/clients">
+              <Clients />
+            </Only>
+          }
+        />
+        <Route
+          path="/clients/:id"
+          element={
+            <Only path="/clients">
+              <ClientDetail />
             </Only>
           }
         />

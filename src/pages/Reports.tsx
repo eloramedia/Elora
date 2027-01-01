@@ -13,7 +13,16 @@ import Segments from '../components/Segments.tsx'
 import { Button, Empty, Field, Modal, Notice, PageHeader, Select, Stat, StatusLabel, Table } from '../components/ui.tsx'
 import Waiting from '../components/Waiting.tsx'
 import { useAuth } from '../lib/auth.tsx'
-import { isWithin, monthPeriod, monthsOf, periodInWords, spendingList, type Period, type Spend } from '../lib/calc.ts'
+import {
+  isVoluntary,
+  isWithin,
+  monthPeriod,
+  monthsOf,
+  periodInWords,
+  spendingList,
+  type Period,
+  type Spend,
+} from '../lib/calc.ts'
 import { useBooks } from '../lib/data.ts'
 import { saveCsv } from '../lib/files.ts'
 import { MISSING, showChoice, showCount, showDate, showMoney } from '../lib/format.ts'
@@ -320,7 +329,7 @@ export default function Reports() {
           { header: 'Team member', cell: (job) => shown('person', job.team_member_id) },
           { header: 'Job role', cell: (job) => showChoice(String(job.job_role)) },
           { header: 'Event', cell: (job) => shown('event', job.event_id) },
-          { header: 'Pay', numeric: true, cell: (job) => money(Number(job.pay_amount)) },
+          { header: 'Pay', numeric: true, cell: (job) => (isVoluntary(job) ? MISSING : money(Number(job.pay_amount))) },
           { header: 'Status', cell: (job) => <StatusLabel status={String(job.pay_status)} /> },
           { header: 'Task', cell: (job) => job.task_description || MISSING },
         ]}
@@ -340,7 +349,7 @@ export default function Reports() {
                 ]
                   .filter(Boolean)
                   .join(' · ')}
-                amount={money(Number(job.pay_amount))}
+                amount={isVoluntary(job) ? undefined : money(Number(job.pay_amount))}
                 status={String(job.pay_status)}
               />
             </div>
@@ -433,7 +442,7 @@ export default function Reports() {
       <div className="max-md:col-span-2">
         {pick('Event', 'eventId', [
           { value: '', label: 'All events' },
-          ...lookups.events.map((event) => ({ value: event.id, label: event.title })),
+          ...lookups.events.map((event) => ({ value: event.id, label: event.name })),
         ])}
       </div>
       <div className="max-md:col-span-2">

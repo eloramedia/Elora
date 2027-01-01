@@ -1,11 +1,12 @@
 import { Camera, FileUp, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react'
 import { useAuth } from '../lib/auth.tsx'
-import { showChoice, today } from '../lib/format.ts'
+import { daysOf } from '../lib/calc.ts'
+import { showChoice, showDates, today } from '../lib/format.ts'
 import { personName, useLookups, type Lookups } from '../lib/lookups.tsx'
 import { openReceipt, RECEIPT_ACCEPT, receiptProblem, removeReceipt, uploadReceipt } from '../lib/receipts.ts'
 import { friendlyError, supabase } from '../lib/supabase.ts'
-import { canAdd, choiceIcons, findTable, type EntryTable, type Field as FieldInfo } from '../lib/tables.ts'
+import { canAdd, choiceIcons, findTable, isShown, type EntryTable, type Field as FieldInfo } from '../lib/tables.ts'
 import type { Role, Row } from '../lib/types.ts'
 import { InviteDialog } from './Invite.tsx'
 import {
@@ -17,6 +18,7 @@ import {
   IconBadge,
   Input,
   Modal,
+  Notice,
   NumberInput,
   Select,
   TextArea,
@@ -27,13 +29,14 @@ import {
 type Values = Record<string, string>
 
 /** Choices that fit side by side, as the designs show them. Longer lists are dropdowns. */
-const sideBySide = ['pay_status', 'status', 'billing_cycle']
+const sideBySide = ['pay_status', 'work_type', 'status', 'billing_cycle']
 
 const emptyChoice: Record<string, string> = {
   person: 'No one',
   event: 'No event',
   client: 'No client',
   video: 'No video record',
+  choice: 'Not chosen yet',
 }
 
 /** Where the choices of a dropdown come from, so that a missing one can be added on the spot. */
@@ -58,7 +61,7 @@ function optionsFor(field: FieldInfo, saved: string, lookups: Lookups): SelectOp
     case 'event':
       return lookups.events.map((event) => ({
         value: event.id,
-        label: `${event.title} (${event.event_date})`,
+        label: `${event.name} (${[event.event_date, event.end_date].filter(Boolean).join(' to ')})`,
         icon: badge(findTable('events')!.icon, 'blue'),
       }))
     case 'client':
@@ -91,8 +94,15 @@ function startValues(table: EntryTable, row: Row | null, lookups: Lookups, userI
   )
 }
 
-const isShown = (field: FieldInfo, values: Values) =>
-  !field.onlyWhen || values[field.onlyWhen.field] === field.onlyWhen.is
+/** Long enough for any event, short enough to catch a wrong year. */
+const MOST_DAYS = 60
+
+function lastDayProblem(first: string, last: string): string | null {
+  if (!first || !last) return null
+  if (last < first) return 'The last day is before the first day.'
+  const days = daysOf(first, last).length
+  return days > MOST_DAYS ? `An event can run for up to ${MOST_DAYS} days. Check the dates.` : null
+}
 
 const isNumber = (field: FieldInfo) => ['money', 'decimal', 'count'].includes(field.kind)
 
@@ -110,7 +120,7 @@ function problemWith(field: FieldInfo, value: string, lookups: Lookups, role: Ro
   if (!text || text === '.') {
     if (!field.required) return null
     if (field.kind in sourceOf && optionsFor(field, '', lookups).length === 0) return whenEmpty(field, role)
-    return `Enter the ${field.label.toLowerCase()}.`
+    return field.whenMissing ?? `Enter the ${field.label.toLowerCase()}.`
   }
   if (field.kind === 'date' && !/^(19|20)\d\d-/.test(text)) return 'Check the year.'
   if (field.kind === 'url' && !/^https?:\/\/\S+$/i.test(text)) return 'Start the link with http:// or https://'
@@ -121,7 +131,7 @@ function problemWith(field: FieldInfo, value: string, lookups: Lookups, role: Ro
 
 function toSave(field: FieldInfo, values: Values): string | number | null {
   const text = values[field.name].trim()
-  if (!isShown(field, values)) return null
+  if (!isShown(field, values)) return field.kind === 'money' ? 0 : null
   if (field.kind === 'count') return Number(text || 0)
   // A paid job always has a date, and it should be the person's own day.
   if (field.onlyWhen && field.kind === 'date') return text || today()
@@ -223,11 +233,13 @@ interface RowFormProps {
   row: Row | null
   /** What a new entry already knows, such as the event it was opened from. */
   given?: Record<string, string>
+  /** What the person was adding when they opened this form on top of it, such as "event". */
+  returnTo?: string
   onClose: () => void
   onSaved: (row: Row) => void
 }
 
-export default function RowForm({ table, row, given, onClose, onSaved }: RowFormProps) {
+export default function RowForm({ table, row, given, returnTo, onClose, onSaved }: RowFormProps) {
   const { user, profile, settings } = useAuth()
   const lookups = useLookups()
   const userId = user!.id
@@ -243,6 +255,8 @@ export default function RowForm({ table, row, given, onClose, onSaved }: RowForm
   // Something missing from a dropdown, being added on top of this form.
   const [inviting, setInviting] = useState<{ field: FieldInfo; name: string } | null>(null)
   const [missing, setMissing] = useState<{ field: FieldInfo; table: EntryTable; given: Values } | null>(null)
+  // What was just added from a dropdown, and the field to fill in next.
+  const [added, setAdded] = useState<{ field: string; text: string; next?: string } | null>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
 
   const fields = table.fields.filter((field) => isShown(field, values))
@@ -256,7 +270,31 @@ export default function RowForm({ table, row, given, onClose, onSaved }: RowForm
     if (failure) bodyRef.current?.querySelector('[data-failure]')?.scrollIntoView({ block: 'nearest' })
   }, [failure])
 
+  // Waits for the form on top to close, because that gives the focus back to its own button.
+  useEffect(() => {
+    if (!added) return
+    const timer = setTimeout(() => {
+      const box = bodyRef.current?.querySelector(`[data-field="${added.next ?? added.field}"]`)
+      box?.querySelector<HTMLElement>('input, textarea, [role="combobox"]')?.focus({ preventScroll: true })
+      bodyRef.current?.querySelector('[data-added]')?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    }, 100)
+    return () => clearTimeout(timer)
+  }, [added])
+
+  /** Says that it worked and what to do now, because the person has just come back to a half-filled form. */
+  function sayWhatIsNext(field: FieldInfo, done: string) {
+    const after = fields.slice(fields.indexOf(field) + 1)
+    const next = after.find((other) => other.required && !values[other.name])
+    const label = next?.label.toLowerCase()
+    setAdded({
+      field: field.name,
+      next: next?.name,
+      text: `${done} ${next ? `Next, enter the ${label}.` : `Check the rest, then press ${row ? 'Save changes' : 'Add'}.`}`,
+    })
+  }
+
   function change(field: FieldInfo, value: string) {
+    setAdded(null)
     setValues((current) => {
       const next = { ...current, [field.name]: value }
       for (const other of table.fields) {
@@ -272,9 +310,10 @@ export default function RowForm({ table, row, given, onClose, onSaved }: RowForm
     }
   }
 
-  async function pickNew(field: FieldInfo, added: Row) {
+  async function pickNew(field: FieldInfo, created: Row) {
     setMissing(null)
-    change(field, added.id)
+    change(field, created.id)
+    sayWhatIsNext(field, `${String(created.name ?? created.title)} is added and selected.`)
     try {
       await lookups.refresh()
     } catch {
@@ -285,7 +324,10 @@ export default function RowForm({ table, row, given, onClose, onSaved }: RowForm
   async function save() {
     if (busy) return
     const found = fields.flatMap((field) => {
-      const problem = problemWith(field, values[field.name], lookups, role)
+      const value = values[field.name]
+      const problem =
+        problemWith(field, value, lookups, role) ??
+        (field.notBefore ? lastDayProblem(values[field.notBefore], value) : null)
       return problem ? [[field.name, problem]] : []
     })
     setErrors(Object.fromEntries(found))
@@ -339,6 +381,17 @@ export default function RowForm({ table, row, given, onClose, onSaved }: RowForm
           onRemoveSaved={() => change(field, '')}
         />
       )
+    }
+    if (field.name === table.date) {
+      const event = lookups.events.find((each) => each.id === values.event_id)
+      if (event?.end_date && event.end_date !== event.event_date) {
+        const days = daysOf(event.event_date, event.end_date)
+        const day = days.indexOf(value)
+        wrap.hint =
+          day < 0
+            ? `Outside the event, which is ${showDates(event.event_date, event.end_date)}.`
+            : `Day ${day + 1} of ${days.length} of the event.`
+      }
     }
     if (field.kind === 'date' && field.required) return <DateField {...wrap} value={value} onChange={onChange} />
 
@@ -440,15 +493,29 @@ export default function RowForm({ table, row, given, onClose, onSaved }: RowForm
               Cancel
             </Button>
             <Button type="submit" busy={busy} className="flex-2 whitespace-nowrap">
-              {row ? 'Save changes' : 'Add'}
+              {row ? 'Save changes' : returnTo ? 'Save and go back' : 'Add'}
             </Button>
           </>
         )}
       >
         <div ref={bodyRef} className="grid grid-cols-2 gap-x-4 gap-y-5">
+          {returnTo && (
+            <p className="col-span-2 rounded-2xl bg-blue-50 p-4 text-sm font-semibold dark:bg-blue-950">
+              Save this {table.one} and you go straight back to your {returnTo}.
+            </p>
+          )}
           {fields.map((field) => (
-            <div key={field.name} className={field.kind === 'count' ? 'min-w-0' : 'col-span-2 min-w-0'}>
+            <div
+              key={field.name}
+              data-field={field.name}
+              className={field.kind === 'count' ? 'min-w-0' : 'col-span-2 min-w-0'}
+            >
               {input(field)}
+              {added?.field === field.name && (
+                <div data-added className="mt-3">
+                  <Notice>{added.text}</Notice>
+                </div>
+              )}
             </div>
           ))}
           {failure && (
@@ -464,8 +531,10 @@ export default function RowForm({ table, row, given, onClose, onSaved }: RowForm
           onClose={() => setInviting(null)}
           onInvited={(id) => {
             setInviting(null)
-            if (id) change(inviting.field, id)
-            else setFailure('The invite was sent, but the name could not load. Close this form and open it again.')
+            if (id) {
+              change(inviting.field, id)
+              sayWhatIsNext(inviting.field, 'Invite sent, and they are selected.')
+            } else setFailure('The invite was sent, but the name could not load. Close this form and open it again.')
           }}
         />
       )}
@@ -474,8 +543,9 @@ export default function RowForm({ table, row, given, onClose, onSaved }: RowForm
           table={missing.table}
           row={null}
           given={missing.given}
+          returnTo={table.one}
           onClose={() => setMissing(null)}
-          onSaved={(added) => void pickNew(missing.field, added)}
+          onSaved={(created) => void pickNew(missing.field, created)}
         />
       )}
     </>

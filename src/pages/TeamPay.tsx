@@ -7,7 +7,7 @@ import { PrintedReport } from '../components/ReportPaper.tsx'
 import { Empty, IconBadge, PageHeader, Stat, StatusLabel, Table } from '../components/ui.tsx'
 import Waiting from '../components/Waiting.tsx'
 import { useAuth } from '../lib/auth.tsx'
-import { ALL_DATES, payPerPerson, payTotal, sumOf, unpaidJobs, type PersonPay } from '../lib/calc.ts'
+import { ALL_DATES, isVoluntary, payPerPerson, payTotal, sumOf, unpaidJobs, type PersonPay } from '../lib/calc.ts'
 import { useBooks } from '../lib/data.ts'
 import { saveCsv } from '../lib/files.ts'
 import { MISSING, showChoice, showCount, showDate, showMoney } from '../lib/format.ts'
@@ -95,7 +95,11 @@ function PersonCard({ person, lookups, money, startOpen }: CardProps) {
                 numeric: true,
                 cell: (job) => (job.hours_worked === null ? MISSING : showCount(Number(job.hours_worked))),
               },
-              { header: 'Pay', numeric: true, cell: (job) => money(Number(job.pay_amount)) },
+              {
+                header: 'Pay',
+                numeric: true,
+                cell: (job) => (isVoluntary(job) ? MISSING : money(Number(job.pay_amount))),
+              },
               { header: 'Status', cell: status },
             ]}
             phoneRow={(job) => (
@@ -116,7 +120,9 @@ function PersonCard({ person, lookups, money, startOpen }: CardProps) {
                   <p className="break-words text-muted dark:text-blue-200">{event(job)}</p>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1 text-right">
-                  <span className="text-base font-extrabold tabular-nums">{money(Number(job.pay_amount))}</span>
+                  {!isVoluntary(job) && (
+                    <span className="text-base font-extrabold tabular-nums">{money(Number(job.pay_amount))}</span>
+                  )}
                   {status(job)}
                 </div>
               </div>
@@ -155,6 +161,7 @@ export default function TeamPay() {
   const people = payPerPerson(jobs, (id) => lookups.nameOf('person', id) ?? MISSING)
   const earned = payTotal(jobs)
   const owed = payTotal(unpaidJobs(jobs))
+  const free = jobs.filter(isVoluntary).length
   const report = teamPayReport(
     data.assignments,
     filter,
@@ -202,7 +209,11 @@ export default function TeamPay() {
           <PeriodFields period={period} onChange={setPeriod} />
         </div>
         <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-3.5">
-          <Stat title="Jobs" value={showCount(jobs.length)} />
+          <Stat
+            title="Jobs"
+            value={showCount(jobs.length)}
+            hint={free > 0 ? `${showCount(free)} voluntary` : undefined}
+          />
           <Stat title="Total earned" value={money(earned)} />
           <Stat tint="blue" title="Paid" value={money(sumOf([earned, -owed], (amount) => amount))} />
           <Stat tint="red" title="Still owed" value={money(owed)} />

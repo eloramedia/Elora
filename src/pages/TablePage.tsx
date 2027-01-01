@@ -21,7 +21,7 @@ import {
 import { useAuth } from '../lib/auth.tsx'
 import { activePlans, monthlySubscriptionCost, sumOf } from '../lib/calc.ts'
 import { saveCsv, type CsvValue } from '../lib/files.ts'
-import { showChoice, showCount, showDate, showDay, showMoney } from '../lib/format.ts'
+import { showChoice, showCount, showDate, showDates, showDay, showMoney } from '../lib/format.ts'
 import { loadAll } from '../lib/load.ts'
 import { useLookups, type Lookups } from '../lib/lookups.tsx'
 import { openReceipt, removeReceipt } from '../lib/receipts.ts'
@@ -31,6 +31,7 @@ import {
   canChange,
   canSee,
   choiceIcons,
+  detailsPage,
   fieldOf,
   findTable,
   namedTables,
@@ -80,7 +81,7 @@ function EntryList({ table, profile }: { table: EntryTable; profile: Profile }) 
   const [notice, setNotice] = useState<string | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
 
-  const isEvents = table.name === 'events'
+  const hasPages = rows?.some((row) => detailsPage(table, row, profile.role))
   const mayExport = profile.role === 'admin' || profile.role === 'finance'
   const mayAdd = canAdd(table, profile.role)
   // The red button on phones asks for the form this way, from any page.
@@ -209,12 +210,12 @@ function EntryList({ table, profile }: { table: EntryTable; profile: Profile }) 
             rows={visible}
             rowKey={(row) => row.id}
             actions={
-              isEvents || rows.some((row) => canChange(table, row, profile))
+              hasPages || rows.some((row) => canChange(table, row, profile))
                 ? (row) => (
                     <div className="flex items-center justify-end gap-1.5">
-                      {isEvents && (
+                      {hasPages && (
                         <Link
-                          to={`/events/${row.id}`}
+                          to={detailsPage(table, row, profile.role)!}
                           className="inline-flex min-h-11 items-center px-3 font-bold text-blue-700 underline-offset-4 hover:underline dark:text-blue-300"
                         >
                           Details
@@ -480,7 +481,8 @@ function PhoneRow(props: PhoneRowProps) {
       const field = fieldOf(table, name)
       const value = row[name]
       if (field.kind !== 'date' || !value) return text(name)
-      const day = withYear ? showDate(String(value)) : showDay(String(value))
+      const last = field.until && row[field.until]
+      const day = last ? showDates(String(value), last) : withYear ? showDate(String(value)) : showDay(String(value))
       return field.lead ? `${field.lead} ${day}` : day
     })
     .filter(Boolean)
@@ -488,8 +490,11 @@ function PhoneRow(props: PhoneRowProps) {
 
   const amountField = phone.amount ? fieldOf(table, phone.amount) : null
   const amount =
-    amountField && text(amountField.name) + (amountField.kind === 'count' ? ` ${amountField.label.toLowerCase()}` : '')
+    amountField &&
+    text(amountField.name) &&
+    text(amountField.name) + (amountField.kind === 'count' ? ` ${amountField.label.toLowerCase()}` : '')
   const mayChange = canChange(table, row, profile)
+  const page = detailsPage(table, row, profile.role)
   const receipt = row.receipt_url && profile.role !== 'viewer' ? String(row.receipt_url) : null
   const link = row.video_url ? String(row.video_url) : null
   const buttonLook = 'min-h-11! flex-1 px-3! text-sm!'
@@ -537,11 +542,11 @@ function PhoneRow(props: PhoneRowProps) {
               )
             })}
           </dl>
-          {(receipt || link || mayChange || table.name === 'events') && (
+          {(receipt || link || mayChange || page) && (
             <div className="mt-4 flex gap-2">
-              {table.name === 'events' && (
+              {page && (
                 <Link
-                  to={`/events/${row.id}`}
+                  to={page}
                   className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-blue-100 px-3 text-sm font-bold text-blue-700 dark:bg-blue-900 dark:text-blue-100"
                 >
                   Details

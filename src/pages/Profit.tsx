@@ -6,10 +6,10 @@ import { PrintedReport } from '../components/ReportPaper.tsx'
 import { Empty, Field, PageHeader, Select, Stat, Table } from '../components/ui.tsx'
 import Waiting from '../components/Waiting.tsx'
 import { useAuth } from '../lib/auth.tsx'
-import { ALL_DATES, isWithin, periodInWords, sumOf, totalCosts, type EventProfit } from '../lib/calc.ts'
+import { ALL_DATES, isVoluntary, isWithin, periodInWords, sumOf, totalCosts, type EventProfit } from '../lib/calc.ts'
 import { useBooks } from '../lib/data.ts'
 import { saveCsv } from '../lib/files.ts'
-import { MISSING, showCount, showDate, showMoney } from '../lib/format.ts'
+import { MISSING, showCount, showDates, showMoney } from '../lib/format.ts'
 import { profitReport } from '../lib/reportData.ts'
 
 const SOURCES = ['event_profit'] as const
@@ -49,15 +49,24 @@ export default function Profit() {
   const events = data.event_profit
     .filter((event) => isWithin(event.event_date, period) && (!clientId || event.client_id === clientId))
     .sort((a, b) => b.event_date.localeCompare(a.event_date))
+  const amountOf = (event: EventProfit, field: (typeof costs)[number]['field']) =>
+    field === 'fee_charged' && isVoluntary(event) ? 'Voluntary' : money(event[field])
   const client = clientId && lookups.nameOf('client', clientId)
   const report = profitReport(events, [client, periodInWords(period)].filter(Boolean).join(' · '), {
     settings,
     nameOf: lookups.nameOf,
     madeBy: profile?.full_name ?? undefined,
   })
+  // Voluntary work only has costs, which is not a loss.
   const profitOf = (event: EventProfit) => (
     <span
-      className={event.profit < 0 ? 'text-brand-700 dark:text-brand-300' : 'text-emerald-700 dark:text-emerald-300'}
+      className={
+        isVoluntary(event)
+          ? ''
+          : event.profit < 0
+            ? 'text-brand-700 dark:text-brand-300'
+            : 'text-emerald-700 dark:text-emerald-300'
+      }
     >
       {money(event.profit)}
     </span>
@@ -96,8 +105,10 @@ export default function Profit() {
               'elora-profit',
               [
                 'event_date',
+                'last_day',
                 'event',
                 'client',
+                'work_type',
                 'fee_charged',
                 'expenses',
                 'purchases',
@@ -107,8 +118,10 @@ export default function Profit() {
               ],
               events.map((event) => [
                 event.event_date,
+                event.end_date,
                 event.title,
                 event.client_name,
+                event.work_type,
                 ...costs.map(({ field }) => event[field]),
                 event.profit,
               ]),
@@ -125,7 +138,9 @@ export default function Profit() {
             columns={[
               {
                 header: 'Date',
-                cell: (event) => <span className="whitespace-nowrap">{showDate(event.event_date)}</span>,
+                cell: (event) => (
+                  <span className="whitespace-nowrap">{showDates(event.event_date, event.end_date)}</span>
+                ),
               },
               {
                 header: 'Event',
@@ -139,7 +154,7 @@ export default function Profit() {
               ...costs.map(({ header: name, field }) => ({
                 header: name,
                 numeric: true,
-                cell: (event: EventProfit) => money(event[field]),
+                cell: (event: EventProfit) => amountOf(event, field),
               })),
               { header: 'Profit', numeric: true, cell: profitOf },
             ]}
@@ -154,12 +169,12 @@ export default function Profit() {
                       {event.title}
                     </Link>
                     <p className="text-sm text-muted dark:text-blue-200">
-                      {[showDate(event.event_date), event.client_name].filter(Boolean).join(' · ')}
+                      {[showDates(event.event_date, event.end_date), event.client_name].filter(Boolean).join(' · ')}
                     </p>
                   </div>
                   <p className="shrink-0 text-right font-extrabold tabular-nums">
                     <span className="block text-xs font-semibold text-muted dark:text-blue-200">
-                      {event.profit < 0 ? 'Loss' : 'Profit'}
+                      {isVoluntary(event) ? 'Costs only' : event.profit < 0 ? 'Loss' : 'Profit'}
                     </span>
                     {profitOf(event)}
                   </p>
@@ -168,7 +183,7 @@ export default function Profit() {
                   {costs.map(({ header: name, field }) => (
                     <div key={field} className="flex justify-between gap-3">
                       <dt className="text-muted dark:text-blue-200">{name}</dt>
-                      <dd className="font-bold tabular-nums">{money(event[field])}</dd>
+                      <dd className="font-bold tabular-nums">{amountOf(event, field)}</dd>
                     </div>
                   ))}
                 </dl>

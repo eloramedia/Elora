@@ -25,7 +25,7 @@ export interface CheckedRow {
 
 export interface ImportNames {
   people: { id: string; email: string | null; active: boolean }[]
-  events: { id: string; title: string }[]
+  events: { id: string; title: string; name?: string }[]
   videos: { id: string; title: string }[]
 }
 
@@ -52,9 +52,9 @@ function dateProblem(text: string): string | null {
   return isValid(parseISO(text)) ? null : 'Date is not a real date'
 }
 
-/** The one row with this title, or what is wrong. */
-function findOne<T extends { title: string }>(list: T[], title: string, what: string): T | string {
-  const found = list.filter((item) => tidy(item.title) === tidy(title))
+/** The one row with this title, alone or with its client in front, or what is wrong. */
+function findOne<T extends { title: string; name?: string }>(list: T[], title: string, what: string): T | string {
+  const found = list.filter((item) => [item.title, item.name ?? item.title].some((name) => tidy(name) === tidy(title)))
   if (found.length === 1) return found[0]
   return found.length === 0 ? `No ${what} is called “${title}”` : `More than one ${what} is called “${title}”`
 }

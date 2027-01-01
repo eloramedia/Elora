@@ -13,6 +13,7 @@ interface Sources {
   client_payments: Row[]
   assignments: Row[]
   subscriptions: Row[]
+  clients: Row[]
   events: Row[]
   records: Row[]
   video_metrics: Row[]

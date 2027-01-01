@@ -43,7 +43,13 @@ export interface Field {
   /** Put before a date on phones, where there is no column heading. */
   lead?: string
   /** Left out of the form, and cleared, unless another field has this value. */
-  onlyWhen?: { field: string; is: string }
+  onlyWhen?: { field: string; is: string[]; otherwise?: string }
+  /** Said instead of "Enter the …" when a required field is empty. */
+  whenMissing?: string
+  /** The date field that this one cannot be earlier than. */
+  notBefore?: string
+  /** The last day, shown together with this date. */
+  until?: string
 }
 
 export interface EntryTable {
@@ -99,7 +105,7 @@ export const tables: EntryTable[] = [
         choices: ['food', 'transport', 'data', 'tools', 'equipment', 'other'],
       },
       money('amount', 'Amount'),
-      { name: 'paid_by', label: 'Paid by', kind: 'person', start: 'me' },
+      { name: 'paid_by', label: 'Paid by', kind: 'person', start: 'me', hint: 'Who paid for it.' },
       event,
       receipt,
       notes,
@@ -119,18 +125,45 @@ export const tables: EntryTable[] = [
     icon: CalendarDays,
     tint: 'blue',
     fields: [
-      { name: 'title', label: 'Title', kind: 'text', required: true },
-      { name: 'client_id', label: 'Client', kind: 'client' },
-      { name: 'event_date', label: 'Event date', kind: 'date', required: true },
+      { name: 'client_id', label: 'Client', kind: 'client', hint: 'The church, company or person it is for.' },
+      {
+        name: 'title',
+        label: 'Program title',
+        kind: 'text',
+        required: true,
+        hint: 'What the event is called, such as Youth Conference or Wedding.',
+      },
+      { name: 'event_date', label: 'Event date', kind: 'date', required: true, until: 'end_date' },
+      {
+        name: 'end_date',
+        label: 'Last day',
+        kind: 'date',
+        sayOptional: true,
+        hint: 'Only if it runs for more than one day.',
+        notBefore: 'event_date',
+      },
       { name: 'location', label: 'Location', kind: 'text' },
-      money('fee_charged', 'Fee charged'),
+      {
+        name: 'work_type',
+        label: 'Paid or voluntary',
+        kind: 'status',
+        required: true,
+        choices: ['paid_event', 'voluntary'],
+        hint: 'Voluntary means no fee is owed. Its costs still count.',
+      },
+      {
+        ...money('fee_charged', 'Fee charged'),
+        hint: 'Not agreed yet? Enter 0 and change it later.',
+        whenMissing: 'Enter the fee, or choose Voluntary above if there is no fee.',
+        onlyWhen: { field: 'work_type', is: ['paid_event'], otherwise: 'Voluntary' },
+      },
       notes,
     ],
     columns: ['event_date', 'title', 'client_id', 'location', 'fee_charged'],
     date: 'event_date',
     byMonth: true,
     total: { field: 'fee_charged', label: 'Fees this month' },
-    phone: { title: 'title', lines: ['event_date', 'location'], amount: 'fee_charged' },
+    phone: { title: 'title', lines: ['client_id', 'event_date', 'location'], amount: 'fee_charged' },
     rule: 'managed',
     deleteNote: 'Its costs and videos stay but will no longer be linked to it.',
   },
@@ -173,17 +206,33 @@ export const tables: EntryTable[] = [
         required: true,
         choices: ['shooter', 'editor', 'producer', 'driver', 'assistant', 'other'],
       },
-      { name: 'task_description', label: 'Task description', kind: 'text' },
+      {
+        name: 'task_description',
+        label: 'Task description',
+        kind: 'text',
+        hint: 'What they did, such as Filmed the opening.',
+      },
       { name: 'date_done', label: 'Date done', kind: 'date', required: true },
       { name: 'hours_worked', label: 'Hours worked', kind: 'decimal', sayOptional: true, max: 9999.99 },
-      money('pay_amount', 'Pay amount'),
-      { name: 'pay_status', label: 'Pay status', kind: 'status', required: true, choices: ['unpaid', 'paid'] },
+      {
+        name: 'pay_status',
+        label: 'Pay status',
+        kind: 'status',
+        required: true,
+        choices: ['unpaid', 'paid', 'voluntary'],
+        hint: 'Voluntary means they worked for free.',
+      },
+      {
+        ...money('pay_amount', 'Pay amount'),
+        whenMissing: 'Enter the pay, or choose Voluntary above if they worked for free.',
+        onlyWhen: { field: 'pay_status', is: ['unpaid', 'paid'] },
+      },
       {
         name: 'paid_date',
         label: 'Paid date',
         kind: 'date',
         hint: 'Left empty, it is saved as today.',
-        onlyWhen: { field: 'pay_status', is: 'paid' },
+        onlyWhen: { field: 'pay_status', is: ['paid'] },
       },
       notes,
     ],
@@ -202,7 +251,14 @@ export const tables: EntryTable[] = [
     icon: Clapperboard,
     tint: 'blue',
     fields: [
-      { name: 'title', label: 'Title', kind: 'text', required: true },
+      {
+        name: 'title',
+        label: 'Video title',
+        heading: 'Title',
+        kind: 'text',
+        required: true,
+        hint: 'What you call this video, such as Wedding highlights.',
+      },
       event,
       {
         name: 'status',
@@ -294,11 +350,11 @@ export const tables: EntryTable[] = [
     icon: ShoppingBag,
     tint: 'red',
     fields: [
-      { name: 'item', label: 'Item', kind: 'text', required: true },
-      { name: 'vendor', label: 'Vendor', kind: 'text' },
+      { name: 'item', label: 'Item', kind: 'text', required: true, hint: 'What you bought, such as Memory card.' },
+      { name: 'vendor', label: 'Vendor', kind: 'text', hint: 'The shop or person you bought it from.' },
       money('cost', 'Cost'),
       { name: 'purchase_date', label: 'Purchase date', kind: 'date', required: true },
-      { name: 'assigned_to', label: 'Assigned to', kind: 'person' },
+      { name: 'assigned_to', label: 'Assigned to', kind: 'person', hint: 'Who keeps or uses it.' },
       event,
       receipt,
     ],
@@ -318,7 +374,7 @@ export const tables: EntryTable[] = [
     tint: 'red',
     fields: [
       { name: 'tool_name', label: 'Tool name', kind: 'text', required: true, hint: 'e.g. CapCut, MTN data' },
-      { name: 'plan', label: 'Plan', kind: 'text' },
+      { name: 'plan', label: 'Plan', kind: 'text', hint: 'e.g. Monthly bundle' },
       money('cost', 'Cost'),
       { name: 'billing_cycle', label: 'Billing cycle', kind: 'choice', required: true, choices: ['monthly', 'yearly'] },
       { name: 'start_date', label: 'Start date', kind: 'date', required: true },
@@ -336,17 +392,32 @@ export const tables: EntryTable[] = [
     name: 'clients',
     title: 'Clients',
     one: 'client',
-    description: 'People and companies you work for',
+    description: 'Churches, companies and people you work for',
     icon: Building2,
     tint: 'blue',
     fields: [
-      { name: 'name', label: 'Name', kind: 'text', required: true },
+      {
+        name: 'name',
+        label: 'Client name',
+        heading: 'Name',
+        kind: 'text',
+        required: true,
+        hint: 'Such as Grace Church or Zenith Foods.',
+      },
+      {
+        name: 'client_type',
+        label: 'Client type',
+        heading: 'Type',
+        kind: 'choice',
+        hint: 'So you can compare churches, companies and others.',
+        choices: ['church', 'company', 'program', 'channel', 'person', 'other'],
+      },
       { name: 'contact', label: 'Contact (phone / email)', heading: 'Contact', kind: 'text' },
       notes,
     ],
-    columns: ['name', 'contact', 'notes'],
+    columns: ['name', 'client_type', 'contact', 'notes'],
     byMonth: false,
-    phone: { title: 'name', lines: ['contact'] },
+    phone: { title: 'name', lines: ['client_type', 'contact'] },
     rule: 'managed',
   },
 ]
@@ -357,6 +428,16 @@ export function findTable(name: string | undefined): EntryTable | undefined {
 
 export function fieldOf(table: EntryTable, name: string): Field {
   return table.fields.find((field) => field.name === name)!
+}
+
+/** Whether a field belongs to an entry with these values. */
+export const isShown = ({ onlyWhen }: Pick<Field, 'onlyWhen'>, values: Record<string, unknown>) =>
+  !onlyWhen || onlyWhen.is.includes(String(values[onlyWhen.field]))
+
+/** The page with everything about an entry, for the lists that have one. */
+export function detailsPage(table: EntryTable, row: Row, role: Role): string | null {
+  if (table.name === 'events') return `/events/${row.id}`
+  return table.name === 'clients' && role !== 'member' ? `/clients/${row.id}` : null
 }
 
 /** Icons for choices that have one, used in dropdowns and on phone rows. */

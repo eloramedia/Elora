@@ -12,12 +12,23 @@ import Section from '../components/Section.tsx'
 import { Button, ErrorBox, Notice, PageHeader, Stat, StatusLabel, Table } from '../components/ui.tsx'
 import Waiting from '../components/Waiting.tsx'
 import { useAuth } from '../lib/auth.tsx'
-import { feeStatus, payTotal, sumOf, totalCosts, unpaidJobs } from '../lib/calc.ts'
+import {
+  daysOf,
+  feeStatus,
+  isVoluntary,
+  payTotal,
+  spendingList,
+  sumOf,
+  totalCosts,
+  totalSpent,
+  unpaidJobs,
+  type Spend,
+} from '../lib/calc.ts'
 import { useBooks } from '../lib/data.ts'
-import { showChoice, showCount, showDate, showDay, showMoney } from '../lib/format.ts'
+import { showChoice, showCount, showDate, showDates, showDay, showMoney, showWeekday } from '../lib/format.ts'
 import { eventReport } from '../lib/reportData.ts'
 import { canAdd, choiceIcons, fieldOf, findTable, type EntryTable } from '../lib/tables.ts'
-import type { Row } from '../lib/types.ts'
+import type { Role, Row } from '../lib/types.ts'
 
 const SOURCES = [
   'events',
@@ -31,13 +42,68 @@ const SOURCES = [
   'event_profit',
 ] as const
 
+const dayTables = [
+  { table: findTable('expenses')!, label: 'Add cost' },
+  { table: findTable('assignments')!, label: 'Add job' },
+]
+
 const COUNTS = ['views', 'likes', 'comments', 'shares'] as const
+
+interface DayLineProps {
+  title: string
+  date: string
+  items: Spend[]
+  money: (amount: number) => string
+  /** Left out when nothing can be added here. */
+  onAdd?: (table: EntryTable) => void
+  role?: Role
+}
+
+const counted = (count: number, word: string) => `${showCount(count)} ${word}${count === 1 ? '' : 's'}`
+
+/** One day of an event: what was done and spent, and buttons to add more. */
+function DayLine({ title, date, items, money, onAdd, role }: DayLineProps) {
+  const jobs = items.filter((item) => item.type === 'Team pay').length
+  const costs = items.length - jobs
+  const buttons = role && onAdd ? dayTables.filter(({ table }) => canAdd(table, role)) : []
+  return (
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5">
+      <div className="min-w-0 flex-1">
+        <h3 className="font-extrabold">
+          {title} <span className="font-semibold text-muted dark:text-blue-200">{date}</span>
+        </h3>
+        <p className="text-sm text-muted dark:text-blue-200">
+          {items.length
+            ? [jobs && counted(jobs, 'job'), costs && counted(costs, 'cost')].filter(Boolean).join(' · ')
+            : 'Nothing added yet'}
+        </p>
+      </div>
+      <p className="font-extrabold tabular-nums sm:order-last sm:w-36 sm:text-right">{money(totalSpent(items))}</p>
+      {buttons.length > 0 && (
+        <div className="flex gap-2 max-sm:w-full">
+          {buttons.map(({ table, label }) => (
+            <Button
+              key={label}
+              variant="soft"
+              icon={<Plus aria-hidden className="size-4" />}
+              aria-label={`${label} on ${title}`}
+              onClick={() => onAdd!(table)}
+              className="min-h-11! px-4! text-sm! max-sm:flex-1"
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
+      )}
+    </li>
+  )
+}
 
 export default function EventDetail() {
   const { id } = useParams()
   const { profile, settings } = useAuth()
   const { data, error, retry } = useBooks(SOURCES)
-  const [adding, setAdding] = useState(false)
+  const [adding, setAdding] = useState<{ table: EntryTable; given?: Record<string, string> } | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const back = <BackLink to="/entries/events" label="Events" />
@@ -62,6 +128,10 @@ export default function EventDetail() {
   const jobs = mine(data.assignments, 'date_done')
   const videos = mine(data.records, 'delivery_date')
   const payments = mine(data.client_payments, 'paid_on')
+  const voluntary = isVoluntary(event)
+  const clientName = event.client_id && lookups.nameOf('client', String(event.client_id))
+  const days = daysOf(String(event.event_date), event.end_date)
+  const spending = spendingList(data).filter((item) => item.eventId === id)
   const fee = feeStatus(event.id, event.fee_charged, payments)
   const paymentTable = findTable('client_payments')!
   const title = String(event.title)
@@ -127,11 +197,30 @@ export default function EventDetail() {
           {back}
           <PageHeader
             title={title}
-            subtitle={join(
-              showDate(String(event.event_date)),
-              event.client_id && lookups.nameOf('client', String(event.client_id)),
-              event.location,
-            )}
+            subtitle={
+              <>
+                {clientName && (
+                  <>
+                    {member ? (
+                      clientName
+                    ) : (
+                      <Link
+                        to={`/clients/${event.client_id}`}
+                        className="inline-flex min-h-11 items-center font-bold text-blue-700 underline underline-offset-4 dark:text-blue-300"
+                      >
+                        {clientName}
+                      </Link>
+                    )}
+                    {' · '}
+                  </>
+                )}
+                {join(
+                  showDates(String(event.event_date), event.end_date),
+                  days.length > 1 && `${days.length} days`,
+                  event.location,
+                )}
+              </>
+            }
           />
           {event.notes && <p className="mt-3 break-words whitespace-pre-wrap">{event.notes}</p>}
         </div>
@@ -140,17 +229,24 @@ export default function EventDetail() {
         <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-3.5">
           <Stat
             title="Fee charged"
-            value={money(fee.fee)}
+            value={voluntary ? 'Voluntary' : money(fee.fee)}
             hint={
-              member
-                ? undefined
-                : `${money(fee.received)} received, ${fee.extra > 0 ? `${money(fee.extra)} too much` : `${money(fee.owed)} still owed`}`
+              voluntary
+                ? `No fee owed${!member && fee.received > 0 ? `, ${money(fee.received)} received as a gift` : ''}`
+                : member
+                  ? undefined
+                  : `${money(fee.received)} received, ${fee.extra > 0 ? `${money(fee.extra)} too much` : `${money(fee.owed)} still owed`}`
             }
             className={member ? 'col-span-2' : 'max-lg:col-span-2'}
           />
           {!member && (
             <>
-              <Stat title="Total costs" value={money(totalCosts(profit))} className="max-lg:col-span-2" />
+              <Stat
+                title="Total costs"
+                value={money(totalCosts(profit))}
+                hint={voluntary ? 'What this voluntary event cost you' : undefined}
+                className={`max-lg:col-span-2 ${voluntary ? 'lg:col-span-2' : ''}`}
+              />
               <Stat
                 tint="red"
                 title="Team pay"
@@ -158,21 +254,56 @@ export default function EventDetail() {
                 hint={`${money(payTotal(unpaidJobs(jobs)))} still owed`}
                 className="col-span-2 lg:col-span-1"
               />
-              <Stat
-                tint={profit.profit < 0 ? 'red' : 'blue'}
-                title={profit.profit < 0 ? 'Loss' : 'Profit'}
-                value={money(profit.profit)}
-                hint="Fee minus all linked costs"
-                className="order-first col-span-2 lg:order-none lg:col-span-1"
-              />
+              {!voluntary && (
+                <Stat
+                  tint={profit.profit < 0 ? 'red' : 'blue'}
+                  title={profit.profit < 0 ? 'Loss' : 'Profit'}
+                  value={money(profit.profit)}
+                  hint="Fee minus all linked costs"
+                  className="order-first col-span-2 lg:order-none lg:col-span-1"
+                />
+              )}
             </>
           )}
         </div>
 
+        {days.length > 1 && (
+          <Section title="Day by day" aside={`${money(totalSpent(spending))} in all`}>
+            {member && <p className="mb-3 text-sm text-muted dark:text-blue-200">Showing only your own entries.</p>}
+            <ul className="divide-y divide-blue-100 dark:divide-blue-900">
+              {days.map((day, index) => (
+                <DayLine
+                  key={day}
+                  title={`Day ${index + 1}`}
+                  date={showWeekday(day)}
+                  items={spending.filter((item) => item.date === day)}
+                  money={money}
+                  onAdd={(table) => setAdding({ table, given: { [table.date!]: day } })}
+                  role={profile.role}
+                />
+              ))}
+              {spending.some((item) => !days.includes(item.date)) && (
+                <DayLine
+                  title="Before or after"
+                  date="On other dates"
+                  items={spending.filter((item) => !days.includes(item.date))}
+                  money={money}
+                />
+              )}
+            </ul>
+            {notice && <Notice>{notice}</Notice>}
+          </Section>
+        )}
         {!member && (
           <Section
             title="Client payments"
-            aside={fee.extra > 0 ? `${money(fee.extra)} too much` : `${money(fee.owed)} still owed`}
+            aside={
+              voluntary
+                ? 'No fee owed'
+                : fee.extra > 0
+                  ? `${money(fee.extra)} too much`
+                  : `${money(fee.owed)} still owed`
+            }
           >
             {payments.length === 0 ? (
               <p className="text-muted dark:text-blue-200">No payments yet.</p>
@@ -191,7 +322,7 @@ export default function EventDetail() {
                 ))}
               </ul>
             )}
-            {notice && (
+            {notice && days.length === 1 && (
               <div className="mt-4">
                 <Notice>{notice}</Notice>
               </div>
@@ -203,7 +334,7 @@ export default function EventDetail() {
                   icon={<Plus aria-hidden className="size-5" />}
                   onClick={() => {
                     setNotice(null)
-                    setAdding(true)
+                    setAdding({ table: paymentTable })
                   }}
                 >
                   Add payment
@@ -236,7 +367,7 @@ export default function EventDetail() {
                 job.hours_worked && `${showCount(Number(job.hours_worked))} hours`,
                 job.task_description,
               ),
-              amount: money(Number(job.pay_amount)),
+              amount: isVoluntary(job) ? undefined : money(Number(job.pay_amount)),
               status: String(job.pay_status),
             }
           },
@@ -377,13 +508,13 @@ export default function EventDetail() {
       </div>
       {adding && (
         <RowForm
-          table={paymentTable}
+          table={adding.table}
           row={null}
-          given={{ event_id: event.id }}
-          onClose={() => setAdding(false)}
+          given={{ event_id: event.id, ...adding.given }}
+          onClose={() => setAdding(null)}
           onSaved={() => {
-            setAdding(false)
-            setNotice('Payment added.')
+            setAdding(null)
+            setNotice(`${showChoice(adding.table.one)} added.`)
             retry()
           }}
         />
