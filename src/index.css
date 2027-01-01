@@ -6,34 +6,34 @@
   --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
 
   /* Elora red, from the logo */
-  --color-brand-50: #fff1f1;
-  --color-brand-100: #ffdfe0;
+  --color-brand-50: #fff3f3;
+  --color-brand-100: #ffe5e6;
   --color-brand-200: #ffc5c6;
   --color-brand-300: #ff9b9d;
   --color-brand-400: #ff6064;
   --color-brand-500: #f93036;
-  --color-brand-600: #e3141b;
-  --color-brand-700: #bf0d13;
+  --color-brand-600: #d9121a;
+  --color-brand-700: #b30d14;
   --color-brand-800: #9e1015;
   --color-brand-900: #831418;
   --color-brand-950: #470407;
 
   /* Elora blue, from the logo */
-  --color-blue-50: #f1f4fe;
-  --color-blue-100: #e0eafe;
+  --color-blue-50: #f1f4fc;
+  --color-blue-100: #e3ebff;
   --color-blue-200: #bccffe;
   --color-blue-300: #93b0fb;
   --color-blue-400: #5b9bff;
   --color-blue-500: #3b72ee;
   --color-blue-600: #1f55e0;
-  --color-blue-700: #173fb5;
+  --color-blue-700: #1743b8;
   --color-blue-800: #0b3d91;
   --color-blue-900: #0c2a63;
   --color-blue-950: #0a1c42;
 
-  --color-navy: #071d45;
+  --color-navy: #0b1b42;
   --color-navy-dark: #04122d;
-  --color-muted: #55628a;
+  --color-muted: #55638a;
 
   --shadow-soft: 0 12px 32px -12px rgb(7 29 69 / 0.18);
 

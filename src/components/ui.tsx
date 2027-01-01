@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle2, ChevronDown, Check, Inbox, LoaderCircle, Search, X } from 'lucide-react'
+import { AlertCircle, CheckCircle2, ChevronDown, Check, Eye, EyeOff, Inbox, LoaderCircle, Search, X } from 'lucide-react'
 import {
   createContext,
   useContext,
@@ -208,6 +208,48 @@ export function Input({ lead, trail, money = false, className, type = 'text', on
 export function TextArea({ className, rows = 3, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
   const field = useContext(FieldContext)
   return <textarea {...fieldProps(field)} rows={rows} className={cx(fieldLook, 'block py-3', className)} {...rest} />
+}
+
+/** A password field with a button that shows or hides what was typed. */
+export function PasswordInput(props: Omit<InputProps, 'type' | 'trail' | 'lead' | 'money'>) {
+  const [shown, setShown] = useState(false)
+  const Icon = shown ? EyeOff : Eye
+  return (
+    <Input
+      {...props}
+      type={shown ? 'text' : 'password'}
+      trail={
+        <IconButton plain label={shown ? 'Hide password' : 'Show password'} onClick={() => setShown(!shown)}>
+          <Icon aria-hidden className="size-5" />
+        </IconButton>
+      }
+    />
+  )
+}
+
+/* ---------- Switch ---------- */
+
+interface SwitchProps {
+  label: string
+  checked: boolean
+  onChange: (checked: boolean) => void
+}
+
+export function Switch({ label, checked, onChange }: SwitchProps) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className="group flex h-11 w-13 shrink-0 items-center rounded-full"
+    >
+      <span className="flex h-7.5 w-full items-center rounded-full bg-[#8390b0] p-0.75 transition-colors group-aria-checked:bg-blue-600">
+        <span className="size-6 rounded-full bg-white transition-transform group-aria-checked:translate-x-5.5" />
+      </span>
+    </button>
+  )
 }
 
 /* ---------- Select ---------- */
@@ -803,13 +845,20 @@ export function ErrorBox({ children }: { children: ReactNode }) {
   )
 }
 
-export function Notice({ children }: { children: ReactNode }) {
+/** Green for success. Blue, with `info`, for something the person should know. */
+export function Notice({ info = false, children }: { info?: boolean; children: ReactNode }) {
+  const Icon = info ? AlertCircle : CheckCircle2
   return (
     <div
-      role="status"
-      className="flex items-start gap-3 rounded-2xl bg-emerald-100 p-4 font-semibold text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100"
+      role={info ? undefined : 'status'}
+      className={cx(
+        'flex items-start gap-3 rounded-2xl p-4 font-semibold',
+        info
+          ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100'
+          : 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100',
+      )}
     >
-      <CheckCircle2 aria-hidden className="mt-0.5 size-5 shrink-0" />
+      <Icon aria-hidden className="mt-0.5 size-5 shrink-0" />
       <p>{children}</p>
     </div>
   )
