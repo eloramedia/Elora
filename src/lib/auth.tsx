@@ -38,9 +38,10 @@ async function load(userId: string): Promise<Loaded> {
   const [profile, settings, people] = await Promise.all([
     supabase().from('profiles').select('id, full_name, email, role, active').eq('id', userId).maybeSingle<Profile>(),
     supabase().from('settings').select('currency_code, currency_symbol, locale').maybeSingle<Settings>(),
+    // If this one fails, People stays hidden and the rest of the app still opens.
     supabase().rpc('sees_people'),
   ])
-  const error = profile.error ?? settings.error ?? people.error
+  const error = profile.error ?? settings.error
   if (error) throw error
   return {
     userId,
