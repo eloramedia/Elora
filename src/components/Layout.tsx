@@ -4,12 +4,13 @@ import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { AlertsProvider, useAlerts } from '../lib/alerts.tsx'
 import { useAuth } from '../lib/auth.tsx'
 import { canOpen, homeOf, menu } from '../lib/menu.ts'
-import { showChoice } from '../lib/format.ts'
+import { roleName } from '../lib/format.ts'
 import { LookupsProvider } from '../lib/lookups.tsx'
 import { canAdd, findTable, tables } from '../lib/tables.ts'
 import { setTheme, useTheme } from '../lib/theme.ts'
 import type { Profile } from '../lib/types.ts'
 import AlertToast from './AlertToast.tsx'
+import InstallBar from './InstallBar.tsx'
 import { ErrorBox, IconButton, Notice, Switch } from './ui.tsx'
 
 function Brand({ tagline = false }: { tagline?: boolean }) {
@@ -101,7 +102,7 @@ function SideMenu({ profile, onLogOut }: { profile: Profile; onLogOut: () => voi
           </span>
           <span className="min-w-0">
             <span className="block truncate text-sm font-medium">{name}</span>
-            <span className="block text-xs text-muted dark:text-blue-200">{showChoice(profile.role)}</span>
+            <span className="block text-xs text-muted dark:text-blue-200">{roleName(profile)}</span>
           </span>
         </Link>
         <button type="button" onClick={onLogOut} className={sideLook}>
@@ -185,6 +186,7 @@ export default function Layout({ profile }: { profile: Profile }) {
           </div>
         </header>
         <main className="print:max-w-none print:p-0! mx-auto max-w-7xl space-y-6 px-5 pt-6 pb-32 lg:px-10 lg:pt-9 lg:pb-12">
+          {pathname !== '/install' && <InstallBar />}
           {error && <ErrorBox>{error}</ErrorBox>}
           {profile.role === 'viewer' && (
             <div className="print:hidden">

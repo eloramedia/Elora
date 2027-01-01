@@ -1,9 +1,8 @@
 import { Copy, Download } from 'lucide-react'
 import { useState } from 'react'
+import InstallSteps from '../components/InstallSteps.tsx'
 import { Button, Card, ErrorBox, Notice, PageHeader } from '../components/ui.tsx'
-import { install, useInstall } from '../lib/install.ts'
-
-const steps = ['Open this page in Safari.', 'Tap Share.', 'Tap Add to Home Screen.', 'Tap Add.']
+import { device, install, useInstall } from '../lib/install.ts'
 
 export default function Install() {
   const { offer, installed } = useInstall()
@@ -41,24 +40,18 @@ export default function Install() {
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <Card>
           <h2 className="text-xl font-bold tracking-tight">On iPhone and iPad</h2>
-          <ol className="mt-4 space-y-3">
-            {steps.map((step, index) => (
-              <li key={step} className="flex items-center gap-3.5 font-medium">
-                <span
-                  aria-hidden
-                  className="flex size-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-medium text-blue-700 dark:bg-blue-900 dark:text-blue-100"
-                >
-                  {index + 1}
-                </span>
-                {step}
-              </li>
-            ))}
-          </ol>
+          <div className="mt-4">
+            <InstallSteps on="iphone" />
+          </div>
         </Card>
         <div className="space-y-5">
           <Card>
-            <h2 className="text-xl font-bold tracking-tight">On other devices</h2>
-            <p className="mt-3">Open your browser's menu and choose Install app or Add to Home screen.</p>
+            <h2 className="text-xl font-bold tracking-tight">
+              {device === 'computer' ? 'On this computer' : 'On Android'}
+            </h2>
+            <div className="mt-4">
+              <InstallSteps on={device === 'computer' ? 'computer' : 'android'} />
+            </div>
           </Card>
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-blue-50 p-4 pl-5 dark:bg-blue-950">
             <p className="min-w-0 font-medium break-all">{address}</p>

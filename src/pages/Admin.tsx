@@ -1,4 +1,4 @@
-import { Ellipsis, History, Lock, Link2, Mail, LockOpen, Pencil, Send, Table2 } from 'lucide-react'
+import { Crown, Ellipsis, History, Lock, Link2, Mail, LockOpen, Pencil, Send, Table2 } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -20,7 +20,7 @@ import {
 import { ifNotThere, InviteFields, noInvite, roleOptions, sendInvite } from '../components/Invite.tsx'
 import { useAuth } from '../lib/auth.tsx'
 import { loadAll } from '../lib/load.ts'
-import { showChoice, showDate, showMoney } from '../lib/format.ts'
+import { roleName, showChoice, showDate, showMoney } from '../lib/format.ts'
 import { personName } from '../lib/lookups.tsx'
 import { friendlyError, manageTeam, NO_PERMISSION, supabase } from '../lib/supabase.ts'
 import type { Role, TeamMember } from '../lib/types.ts'
@@ -188,7 +188,10 @@ function Option({ icon, label, red, ...rest }: { icon: ReactNode; label: string;
 }
 
 export default function Admin() {
-  const { user, reload } = useAuth()
+  const { user, profile, reload } = useAuth()
+  const iAmSuper = profile?.super_admin === true
+  const [superAdmins, setSuperAdmins] = useState<Set<string>>(new Set())
+  const [crowning, setCrowning] = useState<TeamMember | null>(null)
   const [team, setTeam] = useState<TeamMember[] | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [message, setMessage] = useState<Message | null>(null)
@@ -199,7 +202,11 @@ export default function Admin() {
 
   const load = useCallback(async () => {
     try {
-      const people = await loadAll<TeamMember>('profiles', 'id, full_name, email, role, active, created_at')
+      const [people, supers] = await Promise.all([
+        loadAll<TeamMember>('profiles', 'id, full_name, email, role, active, created_at'),
+        loadAll<{ user_id: string }>('super_admins', 'id, user_id'),
+      ])
+      setSuperAdmins(new Set(supers.map((row) => row.user_id)))
       people.sort((a, b) => Number(b.active) - Number(a.active) || personName(a).localeCompare(personName(b)))
       setTeam(people)
       setLoadError(null)
@@ -228,6 +235,21 @@ export default function Admin() {
     tell({ ok: true, text: `${personName(person)} is now ${showChoice(role)}.` })
   }
 
+  async function changeSuper(person: TeamMember) {
+    const giving = !superAdmins.has(person.id)
+    setBusyId(person.id)
+    setMessage(null)
+    const table = supabase().from('super_admins')
+    const { data, error } = await (giving
+      ? table.insert({ user_id: person.id }).select('id')
+      : table.delete().eq('user_id', person.id).select('id'))
+    await load()
+    setBusyId(null)
+    setCrowning(null)
+    if (error || data.length === 0) return tell({ ok: false, text: error ? friendlyError(error) : NO_PERMISSION })
+    tell({ ok: true, text: `${personName(person)} is ${giving ? 'now a super admin' : 'an admin again'}.` })
+  }
+
   async function act(action: 'resend' | 'remove' | 'restore', person: TeamMember, done: string) {
     setBusyId(person.id)
     setMessage(null)
@@ -237,6 +259,8 @@ export default function Admin() {
     setRemoving(null)
     tell(problem ? { ok: false, text: problem } : { ok: true, text: done })
   }
+
+  const nameOfRole = (person: TeamMember) => roleName({ role: person.role, super_admin: superAdmins.has(person.id) })
 
   function teamRow(person: TeamMember) {
     const me = person.id === user?.id
@@ -264,9 +288,13 @@ export default function Admin() {
           {me ? (
             <p className="flex items-center gap-2 text-sm font-medium text-muted dark:text-blue-200">
               <Lock aria-hidden className="size-4 shrink-0" />
-              {showChoice(person.role)}. You cannot change your own role
+              {nameOfRole(person)}. You cannot change your own role
             </p>
-          ) : person.active ? (
+          ) : !person.active ? (
+            <StatusLabel status="No access" />
+          ) : !iAmSuper || superAdmins.has(person.id) ? (
+            <p className="text-sm font-medium">{nameOfRole(person)}</p>
+          ) : (
             <Field label={`Role of ${name}`} hideLabel>
               <Select
                 value={person.role}
@@ -275,8 +303,6 @@ export default function Admin() {
                 options={roleOptions}
               />
             </Field>
-          ) : (
-            <StatusLabel status="No access" />
           )}
         </div>
         {!me && (
@@ -344,6 +370,9 @@ export default function Admin() {
             </div>
           )}
           {!team && !loadError && <Loading />}
+          {team && !iAmSuper && (
+            <p className="mt-2 text-sm text-muted dark:text-blue-200">Only a super admin can change roles.</p>
+          )}
           {team && <ul className="mt-2 divide-y divide-blue-100 dark:divide-blue-900">{team.map(teamRow)}</ul>}
         </Card>
         <Card className="min-w-0 xl:order-last xl:col-start-2">
@@ -362,7 +391,7 @@ export default function Admin() {
           )}
         >
           <p className="-mt-2 mb-3 text-center text-sm break-words text-muted dark:text-blue-200">
-            {showChoice(menuFor.role)} · {menuFor.email}
+            {nameOfRole(menuFor)} · {menuFor.email}
           </p>
           <Option
             icon={<Pencil />}
@@ -386,15 +415,28 @@ export default function Admin() {
                   )
                 }}
               />
-              <Option
-                red
-                icon={<Lock />}
-                label="Remove access"
-                onClick={() => {
-                  setRemoving(menuFor)
-                  setMenuFor(null)
-                }}
-              />
+              {iAmSuper && menuFor.role === 'admin' && (
+                <Option
+                  icon={<Crown />}
+                  label={superAdmins.has(menuFor.id) ? 'Take away super admin' : 'Make super admin'}
+                  onClick={() => {
+                    setCrowning(menuFor)
+                    setMenuFor(null)
+                  }}
+                />
+              )}
+              {/* A super admin is made an ordinary admin first. */}
+              {!superAdmins.has(menuFor.id) && (
+                <Option
+                  red
+                  icon={<Lock />}
+                  label="Remove access"
+                  onClick={() => {
+                    setRemoving(menuFor)
+                    setMenuFor(null)
+                  }}
+                />
+              )}
             </>
           ) : (
             <Option
@@ -417,6 +459,24 @@ export default function Admin() {
             setRenaming(null)
             tell({ ok: true, text: 'Saved.' })
           }}
+        />
+      )}
+      {crowning && (
+        <ConfirmDialog
+          title={
+            superAdmins.has(crowning.id)
+              ? `Make ${personName(crowning)} an ordinary admin?`
+              : `Make ${personName(crowning)} a super admin?`
+          }
+          message={
+            superAdmins.has(crowning.id)
+              ? 'They stay an admin, but can no longer change roles.'
+              : 'They can change everyone’s role, and choose other super admins. That includes taking this right away from you.'
+          }
+          action={superAdmins.has(crowning.id) ? 'Make ordinary admin' : 'Make super admin'}
+          busy={busyId === crowning.id}
+          onConfirm={() => void changeSuper(crowning)}
+          onCancel={() => setCrowning(null)}
         />
       )}
       {removing && (

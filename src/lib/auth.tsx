@@ -35,17 +35,22 @@ export interface Auth {
 const AuthContext = createContext<Auth | null>(null)
 
 async function load(userId: string): Promise<Loaded> {
-  const [profile, settings, people] = await Promise.all([
+  const [profile, settings, people, superAdmin] = await Promise.all([
     supabase().from('profiles').select('id, full_name, email, role, active').eq('id', userId).maybeSingle<Profile>(),
     supabase().from('settings').select('currency_code, currency_symbol, locale').maybeSingle<Settings>(),
-    // If this one fails, People stays hidden and the rest of the app still opens.
+    // If one of these fails, that right stays hidden and the rest of the app still opens.
     supabase().rpc('sees_people'),
+    supabase().rpc('is_super_admin'),
   ])
   const error = profile.error ?? settings.error
   if (error) throw error
   return {
     userId,
-    profile: profile.data && { ...profile.data, sees_people: people.data === true },
+    profile: profile.data && {
+      ...profile.data,
+      sees_people: people.data === true,
+      super_admin: superAdmin.data === true,
+    },
     settings: settings.data,
   }
 }

@@ -5,6 +5,8 @@ interface AuthScreenProps {
   /** Used in the card on computers, where the app's name is shown beside it. */
   cardTitle?: string
   subtitle?: string
+  /** Shown above everything else, such as the offer to install the app. */
+  top?: ReactNode
   children: ReactNode
 }
 
@@ -27,10 +29,15 @@ function Shapes() {
 }
 
 /** The frame for logging in, setting a password and the "no access" message. */
-export default function AuthScreen({ title, cardTitle = title, subtitle, children }: AuthScreenProps) {
+export default function AuthScreen({ title, cardTitle = title, subtitle, top, children }: AuthScreenProps) {
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden lg:grid lg:grid-cols-2">
       <Shapes />
+      {top && (
+        <div className="relative z-10 w-full px-4 pt-4 empty:hidden sm:mx-auto sm:max-w-md lg:absolute lg:top-5 lg:right-5 lg:mx-0 lg:p-0">
+          {top}
+        </div>
+      )}
       <div className="relative flex w-full flex-1 flex-col gap-4 px-6 pt-11 sm:mx-auto sm:max-w-md lg:max-w-none lg:justify-between lg:p-16">
         <img
           src="/favicon.svg"
@@ -39,7 +46,7 @@ export default function AuthScreen({ title, cardTitle = title, subtitle, childre
           height="128"
           className="size-24 lg:size-32"
         />
-        <div className="min-h-24 flex-1 lg:hidden" />
+        <div className={`flex-1 lg:hidden ${top ? 'min-h-4' : 'min-h-24'}`} />
         <h1 className="max-w-80 text-4xl leading-none font-bold tracking-tight lg:hidden">{title}</h1>
         {subtitle && <p className="text-muted lg:hidden dark:text-blue-200">{subtitle}</p>}
         <p aria-hidden className="hidden text-7xl leading-none font-bold tracking-tight lg:block">

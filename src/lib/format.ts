@@ -1,5 +1,5 @@
 import { format, parseISO } from 'date-fns'
-import type { Settings } from './types.ts'
+import type { Settings, Profile } from './types.ts'
 
 export const MISSING = '—'
 
@@ -56,6 +56,9 @@ export function showCount(count: number): string {
 }
 
 /** "video_metrics" becomes "Video metrics". */
+export const roleName = ({ role, super_admin }: Pick<Profile, 'role' | 'super_admin'>) =>
+  super_admin ? 'Super admin' : showChoice(role)
+
 export function showChoice(value: string): string {
   if (value === 'follow_up') return 'Follow-up team'
   const text = value.replaceAll('_', ' ')

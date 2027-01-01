@@ -8,6 +8,8 @@ export interface Profile {
   active: boolean
   /** May open People. Only filled in for the person who is signed in. */
   sees_people?: boolean
+  /** May change roles. Only filled in for the person who is signed in. */
+  super_admin?: boolean
 }
 
 /** A profile as the Admin page lists it. */

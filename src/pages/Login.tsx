@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import AuthScreen from '../components/AuthScreen.tsx'
+import InstallBar from '../components/InstallBar.tsx'
 import { Button, ErrorBox, Field, Input, Notice, PasswordInput } from '../components/ui.tsx'
 import { useAuth } from '../lib/auth.tsx'
 import { friendlyError, KEYS_MISSING_MESSAGE, keysMissing, supabase } from '../lib/supabase.ts'
@@ -90,7 +91,7 @@ export default function Login() {
   }
 
   return (
-    <AuthScreen title="Elora Media Tracker" cardTitle="Welcome back" subtitle="Log in to continue">
+    <AuthScreen title="Elora Media Tracker" cardTitle="Welcome back" subtitle="Log in to continue" top={<InstallBar />}>
       <form onSubmit={logIn} className="space-y-5">
         {keysMissing && <ErrorBox>{KEYS_MISSING_MESSAGE}</ErrorBox>}
         {emailField}

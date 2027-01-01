@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { useAuth } from '../lib/auth.tsx'
 import { showChoice } from '../lib/format.ts'
 import { personName, useLookups, type Person } from '../lib/lookups.tsx'
 import { manageTeam, supabase } from '../lib/supabase.ts'
@@ -6,13 +7,15 @@ import type { Role } from '../lib/types.ts'
 import { Button, ErrorBox, Field, Input, Modal, Select } from './ui.tsx'
 
 const roleHelp: Record<Role, string> = {
-  admin: 'Everything, including users and roles',
+  admin: 'Everything, and can invite people. Cannot change roles',
   finance: 'All money records: view and edit',
   member: 'Adds entries, edits only their own',
   viewer: 'Read-only reports, no receipts',
   follow_up: 'Only the People records. Sees no money, events or videos',
 }
 export const roleOptions = (Object.keys(roleHelp) as Role[]).map((role) => ({ value: role, label: showChoice(role) }))
+/** Only a super admin can make someone an admin. */
+const withoutAdmin = roleOptions.filter((option) => option.value !== 'admin')
 
 export interface Invite {
   email: string
@@ -38,7 +41,7 @@ export async function sendInvite({ email, name, role }: Invite): Promise<string 
     .eq('email', email.trim().toLowerCase())
     .select('id')
   return error || data.length === 0
-    ? 'The invite was sent, but their role is still Member. Change it to Follow-up team beside their name under Admin.'
+    ? 'The invite was sent, but their role is still Member. A super admin can change it to Follow-up team under Admin.'
     : null
 }
 
@@ -51,6 +54,7 @@ interface InviteFieldsProps {
 }
 
 export function InviteFields({ invite, onChange, errors = {}, instead }: InviteFieldsProps) {
+  const { profile } = useAuth()
   return (
     <>
       <Field label="Email" required error={errors.email}>
@@ -74,7 +78,11 @@ export function InviteFields({ invite, onChange, errors = {}, instead }: InviteF
             />
           </Field>
           <Field label="Role" hint={roleHelp[invite.role]}>
-            <Select value={invite.role} onChange={(role) => onChange({ role: role as Role })} options={roleOptions} />
+            <Select
+              value={invite.role}
+              onChange={(role) => onChange({ role: role as Role })}
+              options={profile?.super_admin ? roleOptions : withoutAdmin}
+            />
           </Field>
         </>
       )}

@@ -62,6 +62,7 @@ const sections: Record<string, Section> = {
       { name: 'link', label: 'Link', kind: 'text' },
     ],
   },
+  super_admins: { title: 'Super admins', fields: [{ name: 'user_id', label: 'Super admin', kind: 'person' }] },
   people: {
     title: 'People',
     fields: [
