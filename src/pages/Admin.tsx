@@ -1,4 +1,4 @@
-import { Ellipsis, History, Lock, Link2, Mail, LockOpen, Pencil, Send, Table2 } from 'lucide-react'
+import { Ellipsis, History, Lock, Link2, Mail, LockOpen, Pencil, Send } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -308,13 +308,6 @@ export default function Admin() {
             >
               <Link2 aria-hidden className="size-5" />
               Charts link
-            </Link>
-            <Link
-              to="/admin/google-sheet"
-              className="inline-flex min-h-12 items-center gap-2 rounded-full px-5 font-bold ring-1 ring-blue-200 ring-inset transition-colors hover:text-brand-700 dark:ring-blue-800 dark:hover:text-brand-300"
-            >
-              <Table2 aria-hidden className="size-5" />
-              Google Sheet
             </Link>
             <Link
               to="/admin/activity"
