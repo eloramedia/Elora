@@ -134,6 +134,7 @@ export default function ReportCharts({ charts = [], points = [], paper = false }
             <section key={chart.title} className={box}>
               <Title className={title}>{chart.title}</Title>
               {chart.shape === 'bars' ? <Bars chart={chart} /> : <Columns chart={chart} />}
+              {chart.note && <p className="mt-3 text-sm text-(--chart-text)">{chart.note}</p>}
             </section>
           ))}
         </div>

@@ -8,6 +8,7 @@ import { AuthProvider, useAuth } from './lib/auth.tsx'
 import { canOpen, menu } from './lib/menu.ts'
 import { emailLink } from './lib/supabase.ts'
 import Account from './pages/Account.tsx'
+import ChartsLink from './pages/ChartsLink.tsx'
 import ActivityLog from './pages/ActivityLog.tsx'
 import Admin from './pages/Admin.tsx'
 import ClientDetail from './pages/ClientDetail.tsx'
@@ -26,6 +27,7 @@ import NotFound from './pages/NotFound.tsx'
 import Notifications from './pages/Notifications.tsx'
 import Profit from './pages/Profit.tsx'
 import Reports from './pages/Reports.tsx'
+import SharedCharts from './pages/SharedCharts.tsx'
 import SetPassword from './pages/SetPassword.tsx'
 import TablePage from './pages/TablePage.tsx'
 import TeamPay from './pages/TeamPay.tsx'
@@ -79,6 +81,7 @@ function Pages() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/set-password" element={<SetPassword />} />
+      <Route path="/charts" element={<SharedCharts />} />
       <Route element={<SignedIn />}>
         <Route index element={<Dashboard />} />
         <Route path="/entries" element={<Entries />} />
@@ -149,6 +152,14 @@ function Pages() {
           element={
             <Only path="/admin">
               <WeeklyReport />
+            </Only>
+          }
+        />
+        <Route
+          path="/admin/charts-link"
+          element={
+            <Only path="/admin">
+              <ChartsLink />
             </Only>
           }
         />

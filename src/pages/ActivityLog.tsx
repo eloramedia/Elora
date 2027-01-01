@@ -55,6 +55,13 @@ const sections: Record<string, Section> = {
     title: 'Weekly report',
     fields: [{ name: 'user_id', label: 'Receives the report', kind: 'person' }],
   },
+  shared_charts: {
+    title: 'Charts link',
+    fields: [
+      { name: 'show_amounts', label: 'Amounts shown', kind: 'text' },
+      { name: 'link', label: 'Link', kind: 'text' },
+    ],
+  },
   settings: {
     title: 'Settings',
     fields: [

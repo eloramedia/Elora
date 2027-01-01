@@ -25,6 +25,8 @@ export interface Chart {
   color: 'spending' | 'income'
   /** What the two columns are, when there are two. The second one is always spending. */
   names?: [string, string]
+  /** One line under the chart, when the numbers need explaining. */
+  note?: string
   /** Upright columns over time, or lying bars to compare things. */
   shape: 'columns' | 'bars'
   bars: Bar[]

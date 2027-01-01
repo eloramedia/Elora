@@ -66,7 +66,7 @@ export const menu: MenuItem[] = [
   {
     path: '/admin',
     label: 'Admin',
-    description: 'Invites, roles, currency and weekly report',
+    description: 'Invites, roles, weekly report and charts link',
     icon: Shield,
     roles: ['admin'],
   },
