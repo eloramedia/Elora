@@ -23,7 +23,7 @@ interface VideoName {
 
 export type LinkKind = 'person' | 'event' | 'client' | 'video'
 
-interface Names {
+export interface Names {
   people: Person[]
   events: EventName[]
   clients: ClientName[]
@@ -34,7 +34,7 @@ export interface Lookups extends Names {
   /** True once the names have loaded at least once. */
   ready: boolean
   /** Loads the names again. Throws when that fails. */
-  refresh: () => Promise<void>
+  refresh: () => Promise<Names>
   nameOf: (kind: LinkKind, id: string) => string | undefined
 }
 
@@ -61,7 +61,9 @@ export function LookupsProvider({ children }: { children: ReactNode }) {
     events.sort((a, b) => b.event_date.localeCompare(a.event_date) || a.title.localeCompare(b.title))
     clients.sort((a, b) => a.name.localeCompare(b.name))
     videos.sort((a, b) => a.title.localeCompare(b.title))
-    setNames({ people, events, clients, videos })
+    const latest = { people, events, clients, videos }
+    setNames(latest)
+    return latest
   }, [])
 
   const lookups = useMemo<Lookups>(() => {

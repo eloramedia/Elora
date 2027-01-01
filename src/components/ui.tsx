@@ -750,6 +750,8 @@ const statusLooks: Record<string, string> = {
   updated: 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-100',
   deleted: 'bg-brand-100 text-brand-800 dark:bg-brand-950 dark:text-brand-200',
   cancelled: grey,
+  OK: green,
+  Problem: 'bg-brand-100 text-brand-800 dark:bg-brand-950 dark:text-brand-200',
 }
 
 export function StatusLabel({ status }: { status: string }) {

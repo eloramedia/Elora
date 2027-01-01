@@ -9,11 +9,12 @@ import { canOpen, menu } from './lib/menu.ts'
 import Account from './pages/Account.tsx'
 import ActivityLog from './pages/ActivityLog.tsx'
 import Admin from './pages/Admin.tsx'
-import ComingLater from './pages/ComingLater.tsx'
 import CreateReport from './pages/CreateReport.tsx'
 import Dashboard from './pages/Dashboard.tsx'
 import Entries from './pages/Entries.tsx'
 import EventDetail from './pages/EventDetail.tsx'
+import ImportCsv from './pages/ImportCsv.tsx'
+import Install from './pages/Install.tsx'
 import Login from './pages/Login.tsx'
 import More from './pages/More.tsx'
 import NoAccess from './pages/NoAccess.tsx'
@@ -94,7 +95,7 @@ function Pages() {
           path="/import"
           element={
             <Only path="/import">
-              <ComingLater title="Import CSV" stage={7} />
+              <ImportCsv />
             </Only>
           }
         />
@@ -115,7 +116,7 @@ function Pages() {
           }
         />
         <Route path="/account" element={<Account />} />
-        <Route path="/install" element={<ComingLater title="Install app" stage={7} />} />
+        <Route path="/install" element={<Install />} />
         <Route path="/more" element={<More />} />
         <Route path="*" element={<NotFound />} />
       </Route>
