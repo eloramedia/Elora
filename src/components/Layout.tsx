@@ -10,7 +10,7 @@ import { ErrorBox, IconButton, Notice, Switch } from './ui.tsx'
 function Brand({ tagline = false }: { tagline?: boolean }) {
   return (
     <Link to="/" aria-label="Elora Media Tracker, Dashboard" className="flex min-w-0 items-center gap-3 rounded-full">
-      <img src="/logo.jpg" alt="" width="48" height="48" className="size-11 shrink-0 rounded-full" />
+      <img src="/favicon.svg" alt="" width="48" height="48" className="size-11 shrink-0" />
       <span className="text-sm font-extrabold tracking-wide text-blue-700 dark:text-blue-400">
         ELORA <span className="text-brand-600 dark:text-brand-400">MEDIA</span>
         {tagline && (

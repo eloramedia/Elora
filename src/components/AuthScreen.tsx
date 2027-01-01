@@ -33,11 +33,11 @@ export default function AuthScreen({ title, cardTitle = title, subtitle, childre
       <Shapes />
       <div className="relative flex w-full flex-1 flex-col gap-4 px-6 pt-11 sm:mx-auto sm:max-w-md lg:max-w-none lg:justify-between lg:p-16">
         <img
-          src="/logo.jpg"
-          alt="Elora Media logo"
+          src="/favicon.svg"
+          alt="Elora Media Tracker logo"
           width="128"
           height="128"
-          className="size-24 rounded-full lg:size-32"
+          className="size-24 lg:size-32"
         />
         <div className="min-h-24 flex-1 lg:hidden" />
         <h1 className="max-w-80 text-4xl leading-none font-extrabold tracking-tight lg:hidden">{title}</h1>
