@@ -136,30 +136,34 @@ function PhoneBar({ profile }: { profile: Profile }) {
   return (
     <nav
       aria-label="Main menu"
-      className="fixed inset-x-3 bottom-[max(1rem,env(safe-area-inset-bottom))] z-10 mx-auto flex h-17 max-w-md items-center gap-0.5 rounded-full border border-blue-200 bg-white px-2 shadow-soft lg:hidden print:hidden dark:border-blue-800 dark:bg-blue-950"
+      className="fixed inset-x-0 bottom-0 z-10 border-t border-blue-100 bg-white px-2 pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden dark:border-blue-900 dark:bg-blue-950"
     >
-      {phoneItems.map(({ path, label, icon: Icon }) => (
-        <Link
-          key={path}
-          to={path}
-          aria-current={active === path ? 'page' : undefined}
-          className="flex h-13 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-full text-[0.625rem] font-medium min-[380px]:text-[0.6875rem] text-muted aria-[current=page]:bg-blue-100 aria-[current=page]:font-medium aria-[current=page]:text-blue-700 dark:text-blue-200 dark:aria-[current=page]:bg-blue-900 dark:aria-[current=page]:text-white"
-        >
-          <Icon aria-hidden className="size-5" />
-          {label}
-        </Link>
-      ))}
-      {(addPerson || target) && (
-        <Link
-          to={addPerson ? '/people' : `/entries/${target!.name}`}
-          state={{ add: true }}
-          replace={addPerson ? pathname === '/people' : target === here}
-          aria-label={addPerson ? 'Add person' : `Add ${target!.one}`}
-          className="ml-1 flex size-13 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white transition hover:bg-brand-700 active:scale-[0.96]"
-        >
-          <Plus aria-hidden className="size-6" strokeWidth={2.5} />
-        </Link>
-      )}
+      <div className="mx-auto flex h-14 max-w-md items-center">
+        {phoneItems.map(({ path, label, icon: Icon }) => (
+          <Link
+            key={path}
+            to={path}
+            aria-current={active === path ? 'page' : undefined}
+            className="group flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[0.625rem] font-medium text-muted aria-[current=page]:text-blue-700 dark:text-blue-200 dark:aria-[current=page]:text-white"
+          >
+            <span className="flex h-6 w-11 items-center justify-center rounded-full transition-colors group-aria-[current=page]:bg-blue-100 dark:group-aria-[current=page]:bg-blue-900">
+              <Icon aria-hidden className="size-4.5" />
+            </span>
+            {label}
+          </Link>
+        ))}
+        {(addPerson || target) && (
+          <Link
+            to={addPerson ? '/people' : `/entries/${target!.name}`}
+            state={{ add: true }}
+            replace={addPerson ? pathname === '/people' : target === here}
+            aria-label={addPerson ? 'Add person' : `Add ${target!.one}`}
+            className="tap mr-1 ml-2 flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white transition hover:bg-brand-700 active:scale-[0.96]"
+          >
+            <Plus aria-hidden className="size-5" strokeWidth={2.5} />
+          </Link>
+        )}
+      </div>
     </nav>
   )
 }
@@ -185,7 +189,7 @@ export default function Layout({ profile }: { profile: Profile }) {
             </IconButton>
           </div>
         </header>
-        <main className="print:max-w-none print:p-0! mx-auto max-w-7xl space-y-6 px-5 pt-6 pb-32 lg:px-10 lg:pt-9 lg:pb-12">
+        <main className="print:max-w-none print:p-0! mx-auto max-w-7xl space-y-6 px-5 pt-6 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:px-10 lg:pt-9 lg:pb-12">
           {pathname !== '/install' && <InstallBar />}
           {error && <ErrorBox>{error}</ErrorBox>}
           {profile.role === 'viewer' && (
