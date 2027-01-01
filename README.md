@@ -20,7 +20,7 @@ A private web app where Elora Media's team records events, videos, costs and tea
 
 ## Emails from Supabase
 
-`supabase/email-templates` holds the invite and reset emails. Paste each one into Supabase under Authentication, Emails, Templates. Use the subjects `Reset your Elora password ({{ slice .TokenHash 0 6 }})` and `Your invite to Elora Media Tracker ({{ slice .TokenHash 0 6 }})`: a different subject each time stops Gmail from grouping the emails and hiding the repeated text. They open the app with a one-time code, which is used only when the person presses Continue. The standard Supabase link is used up when a mail service opens it to check it.
+`supabase/email-templates` holds the invite and reset emails. Paste each one into Supabase under Authentication, Emails, Templates. Use the subjects `Reset your Elora password ({{ slice .TokenHash 0 6 }})` and `Join the Elora Media team app`: the changing code in the reset subject stops Gmail from grouping those emails and hiding the repeated text. They open the app with a one-time code, which is used only when the person presses Continue. The standard Supabase link is used up when a mail service opens it to check it.
 
 ## Netlify
 

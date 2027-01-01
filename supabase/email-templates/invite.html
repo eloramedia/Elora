@@ -1,4 +1,8 @@
-<h2>You're invited to Elora Media Tracker</h2>
-<p>An Elora admin has invited you to join.</p>
-<p><a href="{{ .RedirectTo }}#token_hash={{ .TokenHash }}&type=invite">Accept the invite</a></p>
-<p>If you weren't expecting this, ignore this email.</p>
+<div style="font-family: Arial, sans-serif; font-size: 16px; line-height: 1.5; color: #0b1b42; max-width: 520px">
+  <p>Hello{{ if .Data.full_name }} {{ .Data.full_name }}{{ end }},</p>
+  <p>Elora Media has added you to its team app, Elora Media Tracker. The team uses it to log jobs, costs and pay.</p>
+  <p>To join, open the page below, press Continue, and choose your own password.</p>
+  <p><a href="{{ .RedirectTo }}#token_hash={{ .TokenHash }}&type=invite">Join Elora Media Tracker</a></p>
+  <p>This email was sent to {{ .Email }} because an Elora Media admin entered this address. If the link has expired, ask them to send the invite again. If you don't know Elora Media, you can ignore this email.</p>
+  <p>Elora Media, Lagos</p>
+</div>

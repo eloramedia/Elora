@@ -17,7 +17,7 @@ import {
   Select,
   StatusLabel,
 } from '../components/ui.tsx'
-import { InviteFields, noInvite, roleOptions, sendInvite } from '../components/Invite.tsx'
+import { ifNotThere, InviteFields, noInvite, roleOptions, sendInvite } from '../components/Invite.tsx'
 import { useAuth } from '../lib/auth.tsx'
 import { loadAll } from '../lib/load.ts'
 import { showChoice, showDate, showMoney } from '../lib/format.ts'
@@ -55,7 +55,7 @@ function InviteForm({ tell, onInvited }: { tell: Tell; onInvited: () => Promise<
     if (problem) return tell({ ok: false, text: problem })
     tell({
       ok: true,
-      text: `Invite sent to ${invite.email.trim()} as ${showChoice(invite.role)}. They'll get an email to set their password.`,
+      text: `Invite sent to ${invite.email.trim()} as ${showChoice(invite.role)}. They'll get an email to set their password. ${ifNotThere}`,
     })
     setInvite(noInvite)
   }
@@ -365,7 +365,11 @@ export default function Admin() {
                 label="Resend invite"
                 onClick={() => {
                   setMenuFor(null)
-                  void act('resend', menuFor, `A new email is on its way to ${menuFor.email}.`)
+                  void act(
+                    'resend',
+                    menuFor,
+                    `A new email is on its way to ${menuFor.email}. If it isn't there in a few minutes, ask them to look in junk or spam.`,
+                  )
                 }}
               />
               <Option

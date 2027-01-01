@@ -8,7 +8,7 @@ import { openReceipt, RECEIPT_ACCEPT, receiptProblem, removeReceipt, uploadRecei
 import { friendlyError, supabase } from '../lib/supabase.ts'
 import { canAdd, choiceIcons, findTable, isShown, type EntryTable, type Field as FieldInfo } from '../lib/tables.ts'
 import type { Role, Row } from '../lib/types.ts'
-import { InviteDialog } from './Invite.tsx'
+import { ifNotThere, InviteDialog } from './Invite.tsx'
 import {
   Button,
   Choices,
@@ -463,7 +463,7 @@ export default function RowForm({ table, row, given, returnTo, onClose, onSaved 
                 <button
                   type="button"
                   onClick={() => onPick('')}
-                  className="-my-3 inline-flex min-h-11 items-center gap-1 text-sm font-bold text-blue-700 underline-offset-4 hover:underline dark:text-blue-300"
+                  className="-my-3 inline-flex min-h-11 shrink-0 items-center gap-1 text-sm whitespace-nowrap font-bold text-blue-700 underline-offset-4 hover:underline dark:text-blue-300"
                 >
                   <Plus aria-hidden className="size-4" strokeWidth={3} />
                   {label}
@@ -529,11 +529,14 @@ export default function RowForm({ table, row, given, returnTo, onClose, onSaved 
         <InviteDialog
           name={inviting.name}
           onClose={() => setInviting(null)}
-          onInvited={(id) => {
+          onInvited={(id, sentTo) => {
             setInviting(null)
             if (id) {
               change(inviting.field, id)
-              sayWhatIsNext(inviting.field, 'Invite sent, and they are selected.')
+              sayWhatIsNext(
+                inviting.field,
+                sentTo ? `Email sent to ${sentTo}, and they are selected. ${ifNotThere}` : 'They are selected.',
+              )
             } else setFailure('The invite was sent, but the name could not load. Close this form and open it again.')
           }}
         />
