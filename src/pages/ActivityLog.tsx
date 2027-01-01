@@ -51,6 +51,10 @@ const sections: Record<string, Section> = {
       { name: 'active', label: 'Access', kind: 'text' },
     ],
   },
+  report_recipients: {
+    title: 'Weekly report',
+    fields: [{ name: 'user_id', label: 'Receives the report', kind: 'person' }],
+  },
   settings: {
     title: 'Settings',
     fields: [

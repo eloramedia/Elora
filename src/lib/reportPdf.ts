@@ -213,6 +213,6 @@ export function makePdf(report: Report, files: PdfFiles): jsPDF {
 /** "Elora - Title.pdf", without the characters Windows does not allow. */
 export function pdfName(report: Report): string {
   // oxlint-disable-next-line no-control-regex
-  const title = report.title.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '').trim()
+  const title = (report.fileName ?? report.title).replace(/[<>:"/\\|?*\u0000-\u001f]/g, '').trim()
   return `Elora - ${title || 'Report'}.pdf`
 }

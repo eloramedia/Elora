@@ -1,0 +1,9 @@
+{
+  "imports": {
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2",
+    "date-fns": "npm:date-fns@4.4.0",
+    "jspdf": "npm:jspdf@4.2.1",
+    "jspdf-autotable": "npm:jspdf-autotable@5.0.9",
+    "nodemailer": "npm:nodemailer@7"
+  }
+}

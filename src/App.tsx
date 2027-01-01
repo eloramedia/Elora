@@ -24,6 +24,7 @@ import Reports from './pages/Reports.tsx'
 import SetPassword from './pages/SetPassword.tsx'
 import TablePage from './pages/TablePage.tsx'
 import TeamPay from './pages/TeamPay.tsx'
+import WeeklyReport from './pages/WeeklyReport.tsx'
 import Welcome from './pages/Welcome.tsx'
 
 /** Lets in only people who are signed in, have set a password and are switched on. */
@@ -112,6 +113,14 @@ function Pages() {
           element={
             <Only path="/admin">
               <ActivityLog />
+            </Only>
+          }
+        />
+        <Route
+          path="/admin/weekly-report"
+          element={
+            <Only path="/admin">
+              <WeeklyReport />
             </Only>
           }
         />

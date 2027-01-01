@@ -1,4 +1,4 @@
-import { Ellipsis, History, Lock, LockOpen, Pencil, Send } from 'lucide-react'
+import { Ellipsis, History, Lock, Mail, LockOpen, Pencil, Send } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -318,13 +318,22 @@ export default function Admin() {
       <PageHeader
         title="Admin"
         actions={
-          <Link
-            to="/admin/activity"
-            className="inline-flex min-h-12 items-center gap-2 rounded-full px-5 font-bold ring-1 ring-blue-200 ring-inset transition-colors hover:text-brand-700 dark:ring-blue-800 dark:hover:text-brand-300"
-          >
-            <History aria-hidden className="size-5" />
-            Activity log
-          </Link>
+          <div className="flex flex-wrap gap-2.5">
+            <Link
+              to="/admin/weekly-report"
+              className="inline-flex min-h-12 items-center gap-2 rounded-full px-5 font-bold ring-1 ring-blue-200 ring-inset transition-colors hover:text-brand-700 dark:ring-blue-800 dark:hover:text-brand-300"
+            >
+              <Mail aria-hidden className="size-5" />
+              Weekly report
+            </Link>
+            <Link
+              to="/admin/activity"
+              className="inline-flex min-h-12 items-center gap-2 rounded-full px-5 font-bold ring-1 ring-blue-200 ring-inset transition-colors hover:text-brand-700 dark:ring-blue-800 dark:hover:text-brand-300"
+            >
+              <History aria-hidden className="size-5" />
+              Activity log
+            </Link>
+          </div>
         }
       />
       {message && (message.ok ? <Notice>{message.text}</Notice> : <ErrorBox>{message.text}</ErrorBox>)}

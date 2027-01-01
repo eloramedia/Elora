@@ -5,6 +5,7 @@ import { format } from 'date-fns'
 import {
   activePlans,
   isWithin,
+  lastWeek,
   monthlyCost,
   monthlySubscriptionCost,
   newestChecks,
@@ -40,6 +41,8 @@ export interface ReportTable {
 export interface Report {
   title: string
   period: string
+  /** The name of the PDF, when the title alone would say too little. */
+  fileName?: string
   /** Left out of reports that go to clients. */
   madeBy?: string
   boxes: { label: string; value: string }[]
@@ -213,6 +216,13 @@ export function summaryReport(data: SummaryRows, period: Period, text: ReportTex
       },
     ],
   }
+}
+
+/** The report that goes out by email: the last full week, Monday to Sunday. */
+export function weeklyReport(data: SummaryRows, day: Date, context: ReportContext): Report {
+  const period = lastWeek(day)
+  const report = summaryReport(data, period, { title: 'Weekly report' }, context)
+  return { ...report, fileName: `Weekly report, ${report.period}` }
 }
 
 /* ---------- One event ---------- */

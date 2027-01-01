@@ -127,7 +127,7 @@ export default function ImportCsv() {
 
   if (file) {
     const date = (row: CheckedRow) => (row.values ? showDate(row.date) : row.date || 'No date')
-    const title = (row: CheckedRow) => (kind === 'expenses' && row.title ? showChoice(row.title) : row.title)
+    const title = (row: CheckedRow) => (row.values?.category ? showChoice(String(row.values.category)) : row.title)
     const amount = (row: CheckedRow) => {
       if (!row.values) return row.amount
       return kind === 'expenses'
