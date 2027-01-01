@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import AuthScreen from '../components/AuthScreen.tsx'
-import { Button, ErrorBox, Field, Input, PasswordInput } from '../components/ui.tsx'
+import { Button, ErrorBox, Field, Input } from '../components/ui.tsx'
+import NewPassword from '../components/NewPassword.tsx'
 import { useAuth } from '../lib/auth.tsx'
 import { emailLink, emailLinkFailed, friendlyError, supabase, type EmailLink } from '../lib/supabase.ts'
-import { SHORTEST_PASSWORD } from '../lib/types.ts'
+import { passwordProblem } from '../lib/password.ts'
 
 // Kept outside the page, so going back to it does not offer a code that was already handed over.
 let waitingLink = emailLink
@@ -84,8 +85,8 @@ export default function SetPassword() {
 
   async function save(event: FormEvent) {
     event.preventDefault()
-    if (password.length < SHORTEST_PASSWORD) return setError(`Use at least ${SHORTEST_PASSWORD} characters.`)
-    if (password !== repeat) return setError("The two passwords don't match.")
+    const wrong = passwordProblem(password, repeat)
+    if (wrong) return setError(wrong)
     setBusy(true)
     setError(null)
     if (needsPassword) {
@@ -117,22 +118,7 @@ export default function SetPassword() {
             />
           </Field>
         )}
-        <Field label="New password" hint={`At least ${SHORTEST_PASSWORD} characters`}>
-          <PasswordInput
-            required
-            autoComplete="new-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-          />
-        </Field>
-        <Field label="Repeat new password">
-          <PasswordInput
-            required
-            autoComplete="new-password"
-            value={repeat}
-            onChange={(event) => setRepeat(event.target.value)}
-          />
-        </Field>
+        <NewPassword password={password} repeat={repeat} onPassword={setPassword} onRepeat={setRepeat} />
         {error && <ErrorBox>{error}</ErrorBox>}
         <Button type="submit" busy={busy} className="w-full">
           Save password

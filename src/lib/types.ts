@@ -1,6 +1,3 @@
-/** The owner chose 6 in place of the 10 in the spec. Supabase enforces the same number. */
-export const SHORTEST_PASSWORD = 6
-
 export type Role = 'admin' | 'finance' | 'member' | 'viewer'
 
 export interface Profile {

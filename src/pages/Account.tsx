@@ -12,10 +12,11 @@ import {
   PageHeader,
   PasswordInput,
 } from '../components/ui.tsx'
+import NewPassword from '../components/NewPassword.tsx'
 import { useAuth } from '../lib/auth.tsx'
 import { showChoice } from '../lib/format.ts'
 import { friendlyError, supabase } from '../lib/supabase.ts'
-import { SHORTEST_PASSWORD } from '../lib/types.ts'
+import { passwordProblem } from '../lib/password.ts'
 
 interface Result {
   ok: boolean
@@ -72,8 +73,8 @@ function PasswordForm({ email }: { email: string }) {
   const fail = (text: string) => setResult({ ok: false, text })
 
   async function save() {
-    if (password.length < SHORTEST_PASSWORD) return fail(`Use at least ${SHORTEST_PASSWORD} characters.`)
-    if (password !== repeat) return fail("The two passwords don't match.")
+    const wrong = passwordProblem(password, repeat)
+    if (wrong) return fail(wrong)
     setBusy(true)
     setResult(null)
     // Signing in again proves that the person at the screen knows the current password.
@@ -110,22 +111,7 @@ function PasswordForm({ email }: { email: string }) {
           onChange={(event) => setCurrent(event.target.value)}
         />
       </Field>
-      <Field label="New password" hint={`At least ${SHORTEST_PASSWORD} characters`}>
-        <PasswordInput
-          required
-          autoComplete="new-password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
-      </Field>
-      <Field label="Repeat new password">
-        <PasswordInput
-          required
-          autoComplete="new-password"
-          value={repeat}
-          onChange={(event) => setRepeat(event.target.value)}
-        />
-      </Field>
+      <NewPassword password={password} repeat={repeat} onPassword={setPassword} onRepeat={setRepeat} />
       <ResultBox result={result} />
       <Button type="submit" busy={busy} className="w-full">
         Change password

@@ -60,7 +60,8 @@ const messagesByCode: Record<string, string> = {
   otp_expired: 'This link has expired or was already used.',
   user_banned: 'Your account is not switched on. Ask an Elora admin to help.',
   same_password: 'Choose a password that is different from your old one.',
-  weak_password: 'That password is too easy to guess. Choose a longer one.',
+  weak_password:
+    'That password was refused. Use small and capital letters, a number and a symbol such as @ or !, and avoid common passwords.',
 }
 
 const INVITES_NOT_READY = 'The invite service is not set up yet. Deploy the manage-team Edge Function in Supabase.'
