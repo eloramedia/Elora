@@ -3,6 +3,10 @@
 // an admin picked. The database calls it on Mondays (sql/003_weekly_schedule.sql).
 // Turn OFF "Verify JWT" for this function: the code below checks the caller itself.
 //
+// It shares its sums and the PDF with the app, so it is packed into one file before it is uploaded:
+//   npm run pack:weekly-report
+// That writes dist-functions/weekly-report.js, which is what Supabase runs.
+//
 // Secrets to add in Supabase: APP_URLS (shared with manage-team), SMTP_USER and SMTP_PASSWORD.
 // SMTP_HOST is smtp.gmail.com unless it is set. Supabase blocks ports 25 and 587, so 465 is used.
 import { createClient } from '@supabase/supabase-js'

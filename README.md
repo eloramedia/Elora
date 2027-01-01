@@ -1,3 +1,23 @@
 # Elora Media Tracker
 
-A private web app where Elora Media's team records events, videos, costs and team pay.
+A private web app where Elora Media's team records events, videos, costs and team pay, and sees what each event earned.
+
+## Parts
+
+- `src`: the app (React, TypeScript, Tailwind). Every sum is in `src/lib/calc.ts`, and every report in `src/lib/reportData.ts`.
+- `sql`: the database, in the order the files were run on Supabase.
+- `supabase/functions/manage-team`: invites, and removing or restoring access.
+- `supabase/functions/weekly-report`: the Monday email. It uses the app's own sums, so run `npm run pack:weekly-report` after changing those files and upload `dist-functions/weekly-report.js`.
+
+## Commands
+
+- `npm run dev` starts the app. It needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local`.
+- `npm run build` checks the types and builds. `npm run lint` looks for mistakes.
+
+## Secrets, kept in Supabase only
+
+`APP_URLS`, `SMTP_USER` and `SMTP_PASSWORD`, under Edge Functions, Secrets.
+
+## Netlify
+
+A change on `main` is a live release and costs credits. `[skip netlify]` in a commit message or pull request title skips it.

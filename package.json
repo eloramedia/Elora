@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "pack:weekly-report": "npx esbuild@0.28 supabase/functions/weekly-report/index.ts --bundle --format=esm --target=es2022 --charset=utf8 --outfile=dist-functions/weekly-report.js --external:npm:* --alias:@supabase/supabase-js=npm:@supabase/supabase-js@2 --alias:date-fns=npm:date-fns@4.4.0 --alias:jspdf-autotable=npm:jspdf-autotable@5.0.9 --alias:jspdf=npm:jspdf@4.2.1 --alias:nodemailer=npm:nodemailer@7"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^6.0.2",

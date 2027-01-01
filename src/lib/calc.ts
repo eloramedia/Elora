@@ -1,6 +1,6 @@
 // Every calculation in the app, once. Screens, reports and the weekly email all use these,
 // so the same number can never differ between two places. Nothing here touches the browser.
-import { addDays, endOfMonth, format, parseISO, startOfMonth, startOfWeek, subMonths, subWeeks } from 'date-fns'
+import { addDays, endOfMonth, format, parseISO, startOfMonth, startOfWeek, subWeeks } from 'date-fns'
 import type { Row } from './types.ts'
 
 /** Adds in whole kobo, because adding decimals directly drifts. */
@@ -45,17 +45,10 @@ export function monthPeriod(month: string): Period {
   return { from: iso(startOfMonth(first)), to: iso(endOfMonth(first)) }
 }
 
-/** Every month from the oldest date, or this month, to the newest, as YYYY-MM with the newest first. */
+/** This month and every month that has one of these dates, as YYYY-MM with the newest first. */
 export function monthsOf(dates: unknown[]): string[] {
-  const now = format(new Date(), 'yyyy-MM')
-  const known = [now, ...dates.filter((date) => typeof date === 'string').map((date) => date.slice(0, 7))].sort()
-  const months: string[] = []
-  let month = parseISO(`${known[known.length - 1]}-01`)
-  while (format(month, 'yyyy-MM') >= known[0]) {
-    months.push(format(month, 'yyyy-MM'))
-    month = subMonths(month, 1)
-  }
-  return months
+  const known = dates.filter((date) => typeof date === 'string').map((date) => date.slice(0, 7))
+  return [...new Set([format(new Date(), 'yyyy-MM'), ...known])].sort().reverse()
 }
 
 /** The last full week, Monday to Sunday, before the given day. */
