@@ -1,6 +1,112 @@
-import Samples from './pages/Samples.tsx'
+import { Lock } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import Layout from './components/Layout.tsx'
+import Message from './components/Message.tsx'
+import { Button, ErrorBox, Loading } from './components/ui.tsx'
+import { AuthProvider, useAuth } from './lib/auth.tsx'
+import { canOpen, menu } from './lib/menu.ts'
+import ComingLater from './pages/ComingLater.tsx'
+import Dashboard from './pages/Dashboard.tsx'
+import Login from './pages/Login.tsx'
+import More from './pages/More.tsx'
+import NoAccess from './pages/NoAccess.tsx'
+import NotFound from './pages/NotFound.tsx'
+import SetPassword from './pages/SetPassword.tsx'
 
-// Stage 1 shows the sample page only. Stage 2 replaces it with login and the real pages.
+/** Lets in only people who are signed in, have set a password and are switched on. */
+function SignedIn() {
+  const { user, profile, needsPassword, error, retry } = useAuth()
+  const { pathname, search } = useLocation()
+  if (!user) return <Navigate to="/login" replace state={{ from: pathname + search }} />
+  if (needsPassword) return <Navigate to="/set-password" replace />
+  if (error) {
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 p-5">
+        <ErrorBox>{error}</ErrorBox>
+        <Button onClick={retry}>Try again</Button>
+      </main>
+    )
+  }
+  if (!profile?.active) return <NoAccess />
+  return <Layout profile={profile} />
+}
+
+/** Keeps a page to the roles that the menu shows it to. */
+function Only({ path, children }: { path: string; children: ReactNode }) {
+  const { profile } = useAuth()
+  const item = menu.find((entry) => entry.path === path)
+  if (!profile || !item || !canOpen(item, profile.role)) {
+    return <Message icon={Lock} title="You don't have access to this page." text="Use the menu to go somewhere else." />
+  }
+  return children
+}
+
+function Pages() {
+  const { loading } = useAuth()
+  if (loading) {
+    return (
+      <main className="flex min-h-dvh items-center justify-center">
+        <Loading />
+      </main>
+    )
+  }
+  return (
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route path="/set-password" element={<SetPassword />} />
+      <Route element={<SignedIn />}>
+        <Route index element={<Dashboard />} />
+        <Route path="/entries" element={<ComingLater title="Entries" stage={3} />} />
+        <Route path="/reports" element={<ComingLater title="Reports" stage={6} />} />
+        <Route
+          path="/create-report"
+          element={
+            <Only path="/create-report">
+              <ComingLater title="Create report" stage={6} />
+            </Only>
+          }
+        />
+        <Route path="/team" element={<ComingLater title="Team pay" stage={5} />} />
+        <Route
+          path="/profit"
+          element={
+            <Only path="/profit">
+              <ComingLater title="Profit per event" stage={5} />
+            </Only>
+          }
+        />
+        <Route
+          path="/import"
+          element={
+            <Only path="/import">
+              <ComingLater title="Import CSV" stage={7} />
+            </Only>
+          }
+        />
+        <Route
+          path="/admin"
+          element={
+            <Only path="/admin">
+              <ComingLater title="Admin" stage={4} />
+            </Only>
+          }
+        />
+        <Route path="/account" element={<ComingLater title="My account" stage={4} />} />
+        <Route path="/install" element={<ComingLater title="Install app" stage={7} />} />
+        <Route path="/more" element={<More />} />
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>
+  )
+}
+
 export default function App() {
-  return <Samples />
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <Pages />
+      </AuthProvider>
+    </BrowserRouter>
+  )
 }

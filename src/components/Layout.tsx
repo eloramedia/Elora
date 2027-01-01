@@ -1,0 +1,140 @@
+import { Ellipsis, LogOut, Moon } from 'lucide-react'
+import { useState } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useAuth } from '../lib/auth.tsx'
+import { canOpen, menu } from '../lib/menu.ts'
+import { setTheme, useTheme } from '../lib/theme.ts'
+import type { Profile } from '../lib/types.ts'
+import { ErrorBox, IconButton, Notice, Switch } from './ui.tsx'
+
+function Brand({ tagline = false }: { tagline?: boolean }) {
+  return (
+    <Link to="/" aria-label="Elora Media Tracker, Dashboard" className="flex min-w-0 items-center gap-3 rounded-full">
+      <img src="/logo.jpg" alt="" width="48" height="48" className="size-11 shrink-0 rounded-full" />
+      <span className="text-sm font-extrabold tracking-wide text-blue-700 dark:text-blue-400">
+        ELORA <span className="text-brand-600 dark:text-brand-400">MEDIA</span>
+        {tagline && (
+          <span className="block text-xs font-semibold tracking-normal text-muted dark:text-blue-200">Tracker</span>
+        )}
+      </span>
+    </Link>
+  )
+}
+
+const sideLook =
+  'flex min-h-11.5 w-full items-center gap-3 rounded-full px-4 text-sm font-semibold text-navy/85 transition-colors hover:bg-blue-100 dark:text-blue-100 dark:hover:bg-blue-900'
+
+function SideMenu({ profile, onLogOut }: { profile: Profile; onLogOut: () => void }) {
+  const theme = useTheme()
+  const name = profile.full_name?.trim() || profile.email || 'My account'
+  return (
+    <div className="fixed inset-y-0 left-0 hidden w-64 flex-col gap-6 overflow-y-auto bg-blue-50 px-4 py-6 lg:flex dark:bg-blue-950">
+      <div className="px-1.5">
+        <Brand tagline />
+      </div>
+      <nav aria-label="Main menu" className="space-y-1">
+        {menu
+          .filter((item) => !item.hiddenOnComputer && canOpen(item, profile.role))
+          .map(({ path, label, icon: Icon }) => (
+            <NavLink
+              key={path}
+              to={path}
+              end={path === '/'}
+              className={({ isActive }) =>
+                isActive ? `${sideLook} bg-brand-600! font-extrabold! text-white!` : sideLook
+              }
+            >
+              <Icon aria-hidden className="size-5 shrink-0" />
+              {label}
+            </NavLink>
+          ))}
+      </nav>
+      <div className="mt-auto space-y-1.5">
+        <div className="flex items-center gap-3 pr-2 pl-4 text-sm font-semibold text-navy/85 dark:text-blue-100">
+          <Moon aria-hidden className="size-5" />
+          <span className="flex-1">Dark mode</span>
+          <Switch
+            label="Dark mode"
+            checked={theme === 'dark'}
+            onChange={(dark) => setTheme(dark ? 'dark' : 'light')}
+          />
+        </div>
+        <Link
+          to="/account"
+          className="flex items-center gap-3 rounded-3xl border border-blue-100 bg-white px-3 py-2.5 transition-colors hover:border-blue-300 dark:border-blue-900 dark:bg-navy-dark"
+        >
+          <span
+            aria-hidden
+            className="flex size-9.5 shrink-0 items-center justify-center rounded-full bg-blue-100 font-extrabold text-blue-700 dark:bg-blue-900 dark:text-blue-100"
+          >
+            {name[0].toUpperCase()}
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-extrabold">{name}</span>
+            <span className="block text-xs text-muted first-letter:uppercase dark:text-blue-200">{profile.role}</span>
+          </span>
+        </Link>
+        <button type="button" onClick={onLogOut} className={sideLook}>
+          <LogOut aria-hidden className="size-5" />
+          Log out
+        </button>
+      </div>
+    </div>
+  )
+}
+
+const phoneItems = [
+  ...menu.filter((item) => item.onPhoneBar).map(({ path, label, icon }) => ({ path, label, icon })),
+  { path: '/more', label: 'More', icon: Ellipsis },
+]
+
+function PhoneBar() {
+  const { pathname } = useLocation()
+  // Pages that are not in the bar are reached through More, so More stays lit on them.
+  const active =
+    phoneItems.find(({ path }) => (path === '/' ? pathname === '/' : pathname.startsWith(path)))?.path ??
+    (menu.some(({ path }) => path !== '/' && pathname.startsWith(path)) ? '/more' : null)
+  return (
+    <nav
+      aria-label="Main menu"
+      className="fixed inset-x-3 bottom-[max(1rem,env(safe-area-inset-bottom))] z-10 mx-auto flex h-17 max-w-md items-center gap-0.5 rounded-full border border-blue-200 bg-white px-2 shadow-soft lg:hidden dark:border-blue-800 dark:bg-blue-950"
+    >
+      {phoneItems.map(({ path, label, icon: Icon }) => (
+        <Link
+          key={path}
+          to={path}
+          aria-current={active === path ? 'page' : undefined}
+          className="flex h-13 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-full text-[0.6875rem] font-semibold text-muted aria-[current=page]:bg-blue-100 aria-[current=page]:font-extrabold aria-[current=page]:text-blue-700 dark:text-blue-200 dark:aria-[current=page]:bg-blue-900 dark:aria-[current=page]:text-white"
+        >
+          <Icon aria-hidden className="size-5" />
+          {label}
+        </Link>
+      ))}
+    </nav>
+  )
+}
+
+export default function Layout({ profile }: { profile: Profile }) {
+  const { logOut } = useAuth()
+  const [error, setError] = useState<string | null>(null)
+  const onLogOut = async () => setError(await logOut())
+  return (
+    <div className="lg:pl-64">
+      <SideMenu profile={profile} onLogOut={onLogOut} />
+      <header className="flex items-center justify-between gap-3 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] lg:hidden">
+        <Brand />
+        <IconButton label="Log out" onClick={onLogOut}>
+          <LogOut aria-hidden className="size-5" />
+        </IconButton>
+      </header>
+      <main className="mx-auto max-w-7xl space-y-6 px-5 pt-6 pb-32 lg:px-10 lg:pt-9 lg:pb-12">
+        {error && <ErrorBox>{error}</ErrorBox>}
+        {profile.role === 'viewer' && (
+          <Notice info>You have view-only access. Ask an admin if you need to add entries.</Notice>
+        )}
+        <Outlet />
+      </main>
+      <PhoneBar />
+    </div>
+  )
+}
