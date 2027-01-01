@@ -27,7 +27,7 @@ function RowContent({ icon: Icon, tint, label, description, end }: RowProps) {
         <Icon className="size-5" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block font-bold">{label}</span>
+        <span className="block font-medium">{label}</span>
         {description && <span className="block text-sm text-muted dark:text-blue-200">{description}</span>}
       </span>
       {end}
@@ -42,7 +42,7 @@ export default function More() {
   const { profile, logOut } = useAuth()
   const theme = useTheme()
   const [error, setError] = useState<string | null>(null)
-  const items = menu.filter((item) => !item.onPhoneBar && profile && canOpen(item, profile.role))
+  const items = menu.filter((item) => !item.onPhoneBar && profile && canOpen(item, profile))
 
   return (
     <div className="space-y-6">

@@ -1,5 +1,6 @@
 import type { User } from '@supabase/supabase-js'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { turnOffPush } from './push.ts'
 import { friendlyError, keysMissing, NO_PERMISSION, supabase } from './supabase.ts'
 import type { Profile, Settings } from './types.ts'
 
@@ -25,6 +26,8 @@ export interface Auth {
   retry: () => void
   /** Saves the person's own name. Gives back a message if it failed. */
   saveName: (name: string) => Promise<string | null>
+  /** Loads the profile and the currency again, after a change. */
+  reload: () => Promise<void>
   /** Gives back a message if logging out failed. */
   logOut: () => Promise<string | null>
 }
@@ -32,13 +35,24 @@ export interface Auth {
 const AuthContext = createContext<Auth | null>(null)
 
 async function load(userId: string): Promise<Loaded> {
-  const [profile, settings] = await Promise.all([
+  const [profile, settings, people, superAdmin] = await Promise.all([
     supabase().from('profiles').select('id, full_name, email, role, active').eq('id', userId).maybeSingle<Profile>(),
     supabase().from('settings').select('currency_code, currency_symbol, locale').maybeSingle<Settings>(),
+    // If one of these fails, that right stays hidden and the rest of the app still opens.
+    supabase().rpc('sees_people'),
+    supabase().rpc('is_super_admin'),
   ])
   const error = profile.error ?? settings.error
   if (error) throw error
-  return { userId, profile: profile.data, settings: settings.data }
+  return {
+    userId,
+    profile: profile.data && {
+      ...profile.data,
+      sees_people: people.data === true,
+      super_admin: superAdmin.data === true,
+    },
+    settings: settings.data,
+  }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -121,7 +135,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await refresh(userId)
       return null
     },
+    reload: async () => {
+      if (userId) await refresh(userId)
+    },
     logOut: async () => {
+      // Logging out matters more, so a failure here does not stop it.
+      await turnOffPush().catch(() => undefined)
       const { error: problem } = await supabase().auth.signOut()
       return problem ? friendlyError(problem) : null
     },

@@ -40,6 +40,8 @@
   --animate-rise: rise 0.35s ease-out both;
   --animate-sheet: sheet 0.3s ease-out both;
   --animate-fade: fade 0.2s ease-out both;
+  --animate-slide-in: slide-in 0.25s ease-in both;
+  --animate-slide-out: slide-out 0.25s ease-in both;
 
   @keyframes rise {
     from {
@@ -53,6 +55,16 @@
       transform: translateY(40px);
     }
   }
+  @keyframes slide-in {
+    from {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes slide-out {
+    to {
+      transform: translateX(100%);
+    }
+  }
   @keyframes fade {
     from {
       opacity: 0;
@@ -60,7 +72,48 @@
   }
 }
 
+/* Adds a little room around a small button, so a finger still hits it easily. */
+@utility tap {
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: min(0px, (100% - 44px) / 2) 0;
+  }
+}
+
+/* The one look of every button, and of every link that looks like one. */
+@utility pill {
+  @apply tap inline-flex min-h-10 items-center justify-center gap-2 rounded-full px-4.5 text-sm font-medium;
+  & > svg {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex-shrink: 0;
+  }
+}
+
 @layer base {
+  /* Everything is measured from this, so phones get a more compact app. Small print shrinks less, to stay readable. */
+  @media screen and (max-width: 639px), screen and (max-height: 500px) and (pointer: coarse) {
+    html {
+      --text-xs: 0.8125rem;
+      --text-sm: 0.9286rem;
+      font-size: 87.5%;
+    }
+    /* iPhones zoom in on a field with smaller text. */
+    @supports (-webkit-touch-callout: none) {
+      input,
+      select,
+      textarea {
+        font-size: 16px !important;
+      }
+    }
+  }
+  /* Bold is for headings only. */
+  strong,
+  b {
+    font-weight: 500;
+  }
   html {
     color-scheme: light;
     -webkit-text-size-adjust: 100%;
@@ -78,6 +131,34 @@
   button:not(:disabled) {
     cursor: pointer;
   }
+  :root {
+    --chart-income: #1f55e0;
+    --chart-spending: #d9121a;
+    --chart-grid: #e1e8f7;
+    --chart-surface: #ffffff;
+    --chart-text: #55638a;
+    --chart-ink: #0b1b42;
+  }
+  .dark {
+    --chart-income: #5b9bff;
+    --chart-spending: #ff6064;
+    --chart-grid: #0c2a63;
+    --chart-surface: #07173a;
+    --chart-text: #bccffe;
+    --chart-ink: #ffffff;
+  }
+  /* Report paper stays white when the app is dark. */
+  .report-paper {
+    --chart-income: #1f55e0;
+    --chart-spending: #d9121a;
+    --chart-grid: #e1e8f7;
+    --chart-text: #55638a;
+    --chart-ink: #0b1b42;
+  }
+  /* Netlify puts its own toolbar over private previews. Our security rules block it, which left a grey bar. */
+  [data-netlify-deploy-id] {
+    display: none !important;
+  }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-blue-600 dark:outline-blue-400;
   }
@@ -89,6 +170,11 @@
   }
 }
 
+/* This size is there for fingers, so it does not shrink with the rest on phones. */
+.min-h-11 {
+  min-height: 44px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
@@ -97,5 +183,25 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+@page {
+  size: A4;
+  margin: 12mm;
+}
+@media print {
+  html,
+  html.dark,
+  html.dark body,
+  body {
+    color-scheme: light;
+    background: white;
+    color: var(--color-navy);
+  }
+  .report-paper,
+  .report-paper * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
 }

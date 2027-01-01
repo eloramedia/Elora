@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "pack:weekly-report": "npx esbuild@0.28 supabase/functions/weekly-report/index.ts --bundle --format=esm --target=es2022 --charset=utf8 --outfile=dist-functions/weekly-report.js --external:npm:* --alias:@supabase/supabase-js=npm:@supabase/supabase-js@2 --alias:date-fns=npm:date-fns@4.4.0 --alias:jspdf-autotable=npm:jspdf-autotable@5.0.9 --alias:jspdf=npm:jspdf@4.2.1 --alias:nodemailer=npm:nodemailer@7"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^6.0.2",
@@ -16,12 +17,15 @@
     "date-fns": "^4.4.0",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
+    "libphonenumber-js": "^1.13.19",
     "lucide-react": "^1.98.0",
     "papaparse": "^5.7.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.8",
-    "recharts": "^3.11.3"
+    "read-excel-file": "^9.3.35",
+    "recharts": "^3.11.3",
+    "write-excel-file": "^4.1.24"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",

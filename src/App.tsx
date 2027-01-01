@@ -1,19 +1,47 @@
 import { Lock } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Layout from './components/Layout.tsx'
 import Message from './components/Message.tsx'
 import { Button, ErrorBox, Loading } from './components/ui.tsx'
 import { AuthProvider, useAuth } from './lib/auth.tsx'
 import { canOpen, menu } from './lib/menu.ts'
-import ComingLater from './pages/ComingLater.tsx'
+import { emailLink } from './lib/supabase.ts'
+import Account from './pages/Account.tsx'
+import ChartsLink from './pages/ChartsLink.tsx'
+import ActivityLog from './pages/ActivityLog.tsx'
+import Admin from './pages/Admin.tsx'
+import Backup from './pages/Backup.tsx'
+import ClientDetail from './pages/ClientDetail.tsx'
+import Clients from './pages/Clients.tsx'
+import CreateReport from './pages/CreateReport.tsx'
 import Dashboard from './pages/Dashboard.tsx'
+import Deleted from './pages/Deleted.tsx'
+import Entries from './pages/Entries.tsx'
+import EventDetail from './pages/EventDetail.tsx'
+import ImportCsv from './pages/ImportCsv.tsx'
+import GetStarted from './pages/GetStarted.tsx'
+import GoogleSheet from './pages/GoogleSheet.tsx'
+import Install from './pages/Install.tsx'
 import Login from './pages/Login.tsx'
 import More from './pages/More.tsx'
 import NoAccess from './pages/NoAccess.tsx'
 import NotFound from './pages/NotFound.tsx'
+import Notifications from './pages/Notifications.tsx'
+import Profit from './pages/Profit.tsx'
+import Reports from './pages/Reports.tsx'
+import SharedCharts from './pages/SharedCharts.tsx'
 import SetPassword from './pages/SetPassword.tsx'
+import TablePage from './pages/TablePage.tsx'
+import TeamPay from './pages/TeamPay.tsx'
+import WeeklyReport from './pages/WeeklyReport.tsx'
 import Welcome from './pages/Welcome.tsx'
+
+// Loaded only when opened, because most of the team never does.
+const People = lazy(() => import('./pages/People.tsx'))
+const PersonDetail = lazy(() => import('./pages/PersonDetail.tsx'))
+const PeopleImport = lazy(() => import('./pages/PeopleImport.tsx'))
+const PeopleAccess = lazy(() => import('./pages/PeopleAccess.tsx'))
 
 /** Lets in only people who are signed in, have set a password and are switched on. */
 function SignedIn() {
@@ -38,7 +66,7 @@ function SignedIn() {
 function Only({ path, children }: { path: string; children: ReactNode }) {
   const { profile } = useAuth()
   const item = menu.find((entry) => entry.path === path)
-  if (!profile || !item || !canOpen(item, profile.role)) {
+  if (!profile || !item || !canOpen(item, profile)) {
     return <Message icon={Lock} title="You don't have access to this page." text="Use the menu to go somewhere else." />
   }
   return children
@@ -46,6 +74,7 @@ function Only({ path, children }: { path: string; children: ReactNode }) {
 
 function Pages() {
   const { loading } = useAuth()
+  const { pathname } = useLocation()
   if (loading) {
     return (
       <main className="flex min-h-dvh items-center justify-center">
@@ -53,28 +82,62 @@ function Pages() {
       </main>
     )
   }
+  // If Supabase does not know the address a link should return to, it uses the home page instead.
+  if (emailLink && pathname !== '/set-password' && window.location.hash.includes('token_hash=')) {
+    return <Navigate to={`/set-password${window.location.hash}`} replace />
+  }
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/set-password" element={<SetPassword />} />
+      <Route path="/charts" element={<SharedCharts />} />
       <Route element={<SignedIn />}>
         <Route index element={<Dashboard />} />
-        <Route path="/entries" element={<ComingLater title="Entries" stage={3} />} />
-        <Route path="/reports" element={<ComingLater title="Reports" stage={6} />} />
+        <Route path="/entries" element={<Entries />} />
+        <Route path="/entries/:table" element={<TablePage />} />
+        <Route path="/get-started" element={<GetStarted />} />
+        <Route path="/notifications" element={<Notifications />} />
+        <Route
+          path="/deleted"
+          element={
+            <Only path="/deleted">
+              <Deleted />
+            </Only>
+          }
+        />
+        <Route path="/admin/backup" element={<Backup />} />
+        <Route path="/reports" element={<Reports />} />
         <Route
           path="/create-report"
           element={
             <Only path="/create-report">
-              <ComingLater title="Create report" stage={6} />
+              <CreateReport />
             </Only>
           }
         />
-        <Route path="/team" element={<ComingLater title="Team pay" stage={5} />} />
+        <Route path="/events/:id" element={<EventDetail />} />
+        <Route path="/team" element={<TeamPay />} />
         <Route
           path="/profit"
           element={
             <Only path="/profit">
-              <ComingLater title="Profit per event" stage={5} />
+              <Profit />
+            </Only>
+          }
+        />
+        <Route
+          path="/clients"
+          element={
+            <Only path="/clients">
+              <Clients />
+            </Only>
+          }
+        />
+        <Route
+          path="/clients/:id"
+          element={
+            <Only path="/clients">
+              <ClientDetail />
             </Only>
           }
         />
@@ -82,7 +145,7 @@ function Pages() {
           path="/import"
           element={
             <Only path="/import">
-              <ComingLater title="Import CSV" stage={7} />
+              <ImportCsv />
             </Only>
           }
         />
@@ -90,12 +153,92 @@ function Pages() {
           path="/admin"
           element={
             <Only path="/admin">
-              <ComingLater title="Admin" stage={4} />
+              <Admin />
             </Only>
           }
         />
-        <Route path="/account" element={<ComingLater title="My account" stage={4} />} />
-        <Route path="/install" element={<ComingLater title="Install app" stage={7} />} />
+        <Route
+          path="/admin/activity"
+          element={
+            <Only path="/admin">
+              <ActivityLog />
+            </Only>
+          }
+        />
+        <Route
+          path="/admin/weekly-report"
+          element={
+            <Only path="/admin">
+              <WeeklyReport />
+            </Only>
+          }
+        />
+        <Route
+          path="/admin/charts-link"
+          element={
+            <Only path="/admin">
+              <ChartsLink />
+            </Only>
+          }
+        />
+        <Route
+          path="/admin/google-sheet"
+          element={
+            <Only path="/admin">
+              <GoogleSheet kind="finance" />
+            </Only>
+          }
+        />
+        <Route
+          path="/people"
+          element={
+            <Only path="/people">
+              <Suspense fallback={<Loading />}>
+                <People />
+              </Suspense>
+            </Only>
+          }
+        />
+        <Route
+          path="/people/import"
+          element={
+            <Only path="/people">
+              <Suspense fallback={<Loading />}>
+                <PeopleImport />
+              </Suspense>
+            </Only>
+          }
+        />
+        <Route
+          path="/people/access"
+          element={
+            <Only path="/admin">
+              <Suspense fallback={<Loading />}>
+                <PeopleAccess />
+              </Suspense>
+            </Only>
+          }
+        />
+        <Route
+          path="/people/google-sheet"
+          element={
+            <Only path="/admin">
+              <GoogleSheet kind="people" />
+            </Only>
+          }
+        />
+        <Route
+          path="/people/:id"
+          element={
+            <Only path="/people">
+              <Suspense fallback={<Loading />}>
+                <PersonDetail />
+              </Suspense>
+            </Only>
+          }
+        />
+        <Route path="/account" element={<Account />} />
+        <Route path="/install" element={<Install />} />
         <Route path="/more" element={<More />} />
         <Route path="*" element={<NotFound />} />
       </Route>

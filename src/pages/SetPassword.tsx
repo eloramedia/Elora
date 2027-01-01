@@ -1,14 +1,50 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import AuthScreen from '../components/AuthScreen.tsx'
-import { Button, ErrorBox, Field, Input, PasswordInput } from '../components/ui.tsx'
+import { Button, ErrorBox, Field, Input } from '../components/ui.tsx'
+import NewPassword from '../components/NewPassword.tsx'
 import { useAuth } from '../lib/auth.tsx'
-import { emailLinkFailed, friendlyError, supabase } from '../lib/supabase.ts'
+import { emailLink, emailLinkFailed, friendlyError, supabase, type EmailLink } from '../lib/supabase.ts'
+import { passwordProblem } from '../lib/password.ts'
 
-// The owner chose 6 in place of the 10 in the spec. Supabase enforces the same number.
-const SHORTEST = 6
+// Kept outside the page, so going back to it does not offer a code that was already handed over.
+let waitingLink = emailLink
+
+/** Uses the code only when the person presses the button. Nothing may use it just by opening the page. */
+function OpenLink({ link, onDone }: { link: EmailLink; onDone: (worked: boolean) => void }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const invited = link.type === 'invite'
+
+  async function open() {
+    setBusy(true)
+    setError(null)
+    const { error: problem } = await supabase().auth.verifyOtp(link)
+    setBusy(false)
+    if (!problem) onDone(true)
+    else if (problem.code === 'otp_expired') onDone(false)
+    else setError(friendlyError(problem))
+  }
+
+  return (
+    <AuthScreen title={invited ? "You're invited" : 'Reset your password'}>
+      <p>
+        {invited
+          ? 'Press the button to join Elora Media Tracker, then add your name and a password.'
+          : 'Press the button, then choose a new password.'}
+      </p>
+      {error && <ErrorBox>{error}</ErrorBox>}
+      <Button busy={busy} className="w-full" onClick={open}>
+        Continue
+      </Button>
+    </AuthScreen>
+  )
+}
 
 export default function SetPassword() {
+  const [link, setLink] = useState(waitingLink)
+  const [linkFailed, setLinkFailed] = useState(emailLinkFailed)
+
   const { user, profile, needsPassword, saveName } = useAuth()
   const navigate = useNavigate()
   const [name, setName] = useState(profile?.full_name ?? '')
@@ -17,13 +53,28 @@ export default function SetPassword() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  if (link) {
+    return (
+      <OpenLink
+        link={link}
+        onDone={(worked) => {
+          waitingLink = null
+          setLink(null)
+          setLinkFailed(!worked)
+          // Takes the used code out of the address.
+          navigate('/set-password', { replace: true })
+        }}
+      />
+    )
+  }
+
   // Someone already let in by their first invite link can still finish, even if a second link failed.
-  if (!user || (emailLinkFailed && !needsPassword)) {
+  if (!user || (linkFailed && !needsPassword)) {
     return (
       <AuthScreen title="This link no longer works">
         <ErrorBox>
-          This link has expired or was already used. Ask your admin for a new invite, or use Forgot password on the login
-          page.
+          This link has expired or was already used. Ask your admin for a new invite, or use Forgot password on the
+          login page.
         </ErrorBox>
         <Button className="w-full" onClick={() => navigate('/login', { replace: true })}>
           Go to login page
@@ -34,8 +85,8 @@ export default function SetPassword() {
 
   async function save(event: FormEvent) {
     event.preventDefault()
-    if (password.length < SHORTEST) return setError(`Use at least ${SHORTEST} characters.`)
-    if (password !== repeat) return setError("The two passwords don't match.")
+    const wrong = passwordProblem(password, repeat)
+    if (wrong) return setError(wrong)
     setBusy(true)
     setError(null)
     if (needsPassword) {
@@ -67,22 +118,7 @@ export default function SetPassword() {
             />
           </Field>
         )}
-        <Field label="New password" hint={`At least ${SHORTEST} characters`}>
-          <PasswordInput
-            required
-            autoComplete="new-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-          />
-        </Field>
-        <Field label="Repeat new password">
-          <PasswordInput
-            required
-            autoComplete="new-password"
-            value={repeat}
-            onChange={(event) => setRepeat(event.target.value)}
-          />
-        </Field>
+        <NewPassword password={password} repeat={repeat} onPassword={setPassword} onRepeat={setRepeat} />
         {error && <ErrorBox>{error}</ErrorBox>}
         <Button type="submit" busy={busy} className="w-full">
           Save password
