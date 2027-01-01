@@ -5,7 +5,8 @@ import { Button, ErrorBox, Field, PasswordInput } from '../components/ui.tsx'
 import { useAuth } from '../lib/auth.tsx'
 import { emailLinkFailed, friendlyError, supabase } from '../lib/supabase.ts'
 
-const SHORTEST = 10
+// The owner chose 6 in place of the 10 in the spec. Supabase enforces the same number.
+const SHORTEST = 6
 
 export default function SetPassword() {
   const { user, needsPassword } = useAuth()
