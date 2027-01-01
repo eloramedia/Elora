@@ -17,20 +17,13 @@ import {
   Select,
   StatusLabel,
 } from '../components/ui.tsx'
+import { InviteFields, noInvite, roleOptions, sendInvite } from '../components/Invite.tsx'
 import { useAuth } from '../lib/auth.tsx'
 import { loadAll } from '../lib/load.ts'
 import { showChoice, showDate, showMoney } from '../lib/format.ts'
 import { personName } from '../lib/lookups.tsx'
 import { friendlyError, manageTeam, NO_PERMISSION, supabase } from '../lib/supabase.ts'
 import type { Role, TeamMember } from '../lib/types.ts'
-
-const roleHelp: Record<Role, string> = {
-  admin: 'Everything, including users and roles',
-  finance: 'All money records: view and edit',
-  member: 'Adds entries, edits only their own',
-  viewer: 'Read-only reports, no receipts',
-}
-const roleOptions = (Object.keys(roleHelp) as Role[]).map((role) => ({ value: role, label: showChoice(role) }))
 
 const currencies = [
   { code: 'NGN', name: 'Nigerian Naira', symbol: '₦', locale: 'en-NG' },
@@ -49,24 +42,22 @@ interface Message {
 type Tell = (message: Message | null) => void
 
 function InviteForm({ tell, onInvited }: { tell: Tell; onInvited: () => Promise<void> }) {
-  const [email, setEmail] = useState('')
-  const [name, setName] = useState('')
-  const [role, setRole] = useState<Role>('member')
+  const [invite, setInvite] = useState(noInvite)
   const [busy, setBusy] = useState(false)
 
   async function send() {
     setBusy(true)
     tell(null)
-    const to = email.trim()
-    const problem = await manageTeam({ action: 'invite', email: to, full_name: name.trim(), role })
+    const problem = await sendInvite(invite)
     // Even a half-finished invite can add someone to the list.
     await onInvited()
     setBusy(false)
     if (problem) return tell({ ok: false, text: problem })
-    tell({ ok: true, text: `Invite sent to ${to} as ${showChoice(role)}. They'll get an email to set their password.` })
-    setEmail('')
-    setName('')
-    setRole('member')
+    tell({
+      ok: true,
+      text: `Invite sent to ${invite.email.trim()} as ${showChoice(invite.role)}. They'll get an email to set their password.`,
+    })
+    setInvite(noInvite)
   }
 
   return (
@@ -78,22 +69,7 @@ function InviteForm({ tell, onInvited }: { tell: Tell; onInvited: () => Promise<
       }}
     >
       <h2 className={headingLook}>Invite a team member</h2>
-      <Field label="Email" required>
-        <Input type="email" autoComplete="off" value={email} onChange={(event) => setEmail(event.target.value)} />
-      </Field>
-      <Field label="Full name" required hint="They can change it when they join.">
-        <Input
-          autoComplete="off"
-          maxLength={80}
-          pattern=".*\S.*"
-          title="Enter a name"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
-      </Field>
-      <Field label="Role" hint={roleHelp[role]}>
-        <Select value={role} onChange={(value) => setRole(value as Role)} options={roleOptions} />
-      </Field>
+      <InviteFields invite={invite} onChange={(change) => setInvite((current) => ({ ...current, ...change }))} />
       <Button type="submit" busy={busy} icon={<Send aria-hidden className="size-5" />} className="w-full">
         Send invite
       </Button>

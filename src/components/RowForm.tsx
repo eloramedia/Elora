@@ -1,4 +1,4 @@
-import { Camera, FileUp, Trash2 } from 'lucide-react'
+import { Camera, FileUp, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react'
 import { useAuth } from '../lib/auth.tsx'
 import { showChoice, today } from '../lib/format.ts'
@@ -7,6 +7,7 @@ import { openReceipt, RECEIPT_ACCEPT, receiptProblem, removeReceipt, uploadRecei
 import { friendlyError, supabase } from '../lib/supabase.ts'
 import { canAdd, choiceIcons, findTable, type EntryTable, type Field as FieldInfo } from '../lib/tables.ts'
 import type { Role, Row } from '../lib/types.ts'
+import { InviteDialog } from './Invite.tsx'
 import {
   Button,
   Choices,
@@ -100,7 +101,7 @@ function whenEmpty(field: FieldInfo, role: Role): string {
   const source = sourceOf[field.kind]!
   const table = findTable(source.table)!
   return canAdd(table, role)
-    ? `No ${source.many} yet. Open the list and pick “Add new ${table.one}”.`
+    ? `No ${source.many} yet. Add one first.`
     : `No ${source.many} yet. Ask an admin to add one.`
 }
 
@@ -240,6 +241,7 @@ export default function RowForm({ table, row, given, onClose, onSaved }: RowForm
   const [failure, setFailure] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   // Something missing from a dropdown, being added on top of this form.
+  const [inviting, setInviting] = useState<{ field: FieldInfo; name: string } | null>(null)
   const [missing, setMissing] = useState<{ field: FieldInfo; table: EntryTable; given: Values } | null>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
 
@@ -368,22 +370,57 @@ export default function RowForm({ table, row, given, onClose, onSaved }: RowForm
         const all = field.required ? options : [{ value: '', label: emptyChoice[field.kind] }, ...options]
         const source = sourceOf[field.kind]
         const from = source && findTable(source.table)!
-        if (source && options.length === 0 && !wrap.error) wrap.hint = whenEmpty(field, role)
-        control = (
-          <Select
-            value={value}
-            onChange={onChange}
-            options={all}
-            addNew={
-              source && from && canAdd(from, role)
-                ? {
-                    label: `Add new ${from.one}`,
-                    onPick: (searched) => setMissing({ field, table: from, given: { [source.nameField]: searched } }),
-                  }
-                : undefined
-            }
-          />
-        )
+        let addNew: { label: string; onPick: (searched: string) => void } | undefined
+        if (source && from && canAdd(from, role)) {
+          addNew = {
+            label: `Add new ${from.one}`,
+            onPick: (searched) => setMissing({ field, table: from, given: { [source.nameField]: searched } }),
+          }
+        } else if (field.kind === 'person' && role === 'admin') {
+          addNew = { label: 'Invite someone new', onPick: (searched) => setInviting({ field, name: searched }) }
+        } else if (field.kind === 'person' && field.required && !wrap.error) {
+          wrap.hint = 'Someone missing? Ask an admin to invite them.'
+        }
+        if (source && options.length === 0) {
+          if (!wrap.error) wrap.hint = whenEmpty(field, role)
+          // With nothing to pick, adding the first one is the only thing to do here.
+          if (addNew) {
+            const { onPick } = addNew
+            return (
+              <Field {...wrap}>
+                <Button
+                  variant="soft"
+                  icon={<Plus aria-hidden className="size-5" />}
+                  onClick={() => onPick('')}
+                  className="w-full rounded-2xl!"
+                >
+                  {addNew.label}
+                </Button>
+              </Field>
+            )
+          }
+        }
+        control = <Select value={value} onChange={onChange} options={all} addNew={addNew} />
+        if (addNew) {
+          const { label, onPick } = addNew
+          return (
+            <Field
+              {...wrap}
+              action={
+                <button
+                  type="button"
+                  onClick={() => onPick('')}
+                  className="-my-3 inline-flex min-h-11 items-center gap-1 text-sm font-bold text-blue-700 underline-offset-4 hover:underline dark:text-blue-300"
+                >
+                  <Plus aria-hidden className="size-4" strokeWidth={3} />
+                  {label}
+                </button>
+              }
+            >
+              {control}
+            </Field>
+          )
+        }
       }
     }
     return <Field {...wrap}>{control}</Field>
@@ -421,6 +458,17 @@ export default function RowForm({ table, row, given, onClose, onSaved }: RowForm
           )}
         </div>
       </Modal>
+      {inviting && (
+        <InviteDialog
+          name={inviting.name}
+          onClose={() => setInviting(null)}
+          onInvited={(id) => {
+            setInviting(null)
+            if (id) change(inviting.field, id)
+            else setFailure('The invite was sent, but the name could not load. Close this form and open it again.')
+          }}
+        />
+      )}
       {missing && (
         <RowForm
           table={missing.table}
