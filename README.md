@@ -20,4 +20,4 @@ A private web app where Elora Media's team records events, videos, costs and tea
 
 ## Netlify
 
-A change on `main` is a live release and costs credits. `[skip netlify]` in a commit message or pull request title skips it.
+A change on `main` is a live release and costs credits. `[skip netlify]` in a commit message or pull request title skips it. Without that, every push to a pull request makes a free preview at `https://deploy-preview-NUMBER--elorafintrack.netlify.app`, which uses the real database.
