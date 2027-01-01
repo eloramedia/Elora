@@ -13,6 +13,7 @@ import More from './pages/More.tsx'
 import NoAccess from './pages/NoAccess.tsx'
 import NotFound from './pages/NotFound.tsx'
 import SetPassword from './pages/SetPassword.tsx'
+import Welcome from './pages/Welcome.tsx'
 
 /** Lets in only people who are signed in, have set a password and are switched on. */
 function SignedIn() {
@@ -29,6 +30,7 @@ function SignedIn() {
     )
   }
   if (!profile?.active) return <NoAccess />
+  if (!profile.full_name?.trim()) return <Welcome />
   return <Layout profile={profile} />
 }
 

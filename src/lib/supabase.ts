@@ -23,7 +23,7 @@ export function supabase(): SupabaseClient {
   return client
 }
 
-const NO_PERMISSION = "You don't have permission to do that."
+export const NO_PERMISSION = "You don't have permission to do that."
 const LINKED = 'This item is linked to other records, so it cannot be removed.'
 const TOO_MANY = 'Too many tries. Wait a few minutes and try again.'
 const NO_CONNECTION = 'No connection. Check your internet and try again.'

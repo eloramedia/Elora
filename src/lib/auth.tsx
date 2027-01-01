@@ -1,6 +1,6 @@
 import type { User } from '@supabase/supabase-js'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { friendlyError, keysMissing, supabase } from './supabase.ts'
+import { friendlyError, keysMissing, NO_PERMISSION, supabase } from './supabase.ts'
 import type { Profile, Settings } from './types.ts'
 
 const REFRESH_AFTER = 5 * 60 * 1000
@@ -23,6 +23,8 @@ export interface Auth {
   /** Set when the profile could not be loaded at all. */
   error: string | null
   retry: () => void
+  /** Saves the person's own name. Gives back a message if it failed. */
+  saveName: (name: string) => Promise<string | null>
   /** Gives back a message if logging out failed. */
   logOut: () => Promise<string | null>
 }
@@ -103,6 +105,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     retry: () => {
       setError(null)
       if (userId) void refresh(userId)
+    },
+    saveName: async (name) => {
+      const full_name = name.trim()
+      if (!full_name) return 'Enter your name.'
+      if (!userId) return NO_PERMISSION
+      const { data, error: problem } = await supabase()
+        .from('profiles')
+        .update({ full_name })
+        .eq('id', userId)
+        .select('id')
+      if (problem) return friendlyError(problem)
+      // The access rules hide rows a person may not change, so no row back means no permission.
+      if (data.length === 0) return NO_PERMISSION
+      await refresh(userId)
+      return null
     },
     logOut: async () => {
       const { error: problem } = await supabase().auth.signOut()

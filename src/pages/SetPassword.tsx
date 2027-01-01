@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import AuthScreen from '../components/AuthScreen.tsx'
-import { Button, ErrorBox, Field, PasswordInput } from '../components/ui.tsx'
+import { Button, ErrorBox, Field, Input, PasswordInput } from '../components/ui.tsx'
 import { useAuth } from '../lib/auth.tsx'
 import { emailLinkFailed, friendlyError, supabase } from '../lib/supabase.ts'
 
@@ -9,8 +9,9 @@ import { emailLinkFailed, friendlyError, supabase } from '../lib/supabase.ts'
 const SHORTEST = 6
 
 export default function SetPassword() {
-  const { user, needsPassword } = useAuth()
+  const { user, profile, needsPassword, saveName } = useAuth()
   const navigate = useNavigate()
+  const [name, setName] = useState(profile?.full_name ?? '')
   const [password, setPassword] = useState('')
   const [repeat, setRepeat] = useState('')
   const [busy, setBusy] = useState(false)
@@ -37,6 +38,13 @@ export default function SetPassword() {
     if (password !== repeat) return setError("The two passwords don't match.")
     setBusy(true)
     setError(null)
+    if (needsPassword) {
+      const nameProblem = await saveName(name)
+      if (nameProblem) {
+        setBusy(false)
+        return setError(nameProblem)
+      }
+    }
     const { error: problem } = await supabase().auth.updateUser({ password, data: { password_set: true } })
     setBusy(false)
     if (problem) setError(friendlyError(problem))
@@ -44,10 +52,21 @@ export default function SetPassword() {
   }
 
   return (
-    <AuthScreen title="Set your password">
+    <AuthScreen title={needsPassword ? 'Create your profile' : 'Set your password'}>
       <form onSubmit={save} className="space-y-5">
         {/* Tells password managers which account this password belongs to. */}
         <input type="email" autoComplete="username" value={user.email ?? ''} readOnly hidden />
+        {needsPassword && (
+          <Field label="Your name" hint="Shown in the app and beside what you add">
+            <Input
+              required
+              autoComplete="name"
+              maxLength={80}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+            />
+          </Field>
+        )}
         <Field label="New password" hint={`At least ${SHORTEST} characters`}>
           <PasswordInput
             required
