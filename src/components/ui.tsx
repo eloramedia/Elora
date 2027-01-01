@@ -128,19 +128,30 @@ interface FieldProps {
   optional?: boolean
   hint?: string
   error?: string
+  /** Keeps the label for screen readers only, where the place on the page already says it. */
+  hideLabel?: boolean
   /** A small button on the right of the label. */
   action?: ReactNode
   children: ReactNode
 }
 
 /** Joins a label, hint and error to the one Input, TextArea or Select inside it. */
-export function Field({ label, required = false, optional = false, hint, error, action, children }: FieldProps) {
+export function Field({
+  label,
+  required = false,
+  optional = false,
+  hint,
+  error,
+  action,
+  hideLabel,
+  children,
+}: FieldProps) {
   const id = useId()
   const describedBy = cx(hint && `${id}-hint`, error && `${id}-error`) || undefined
   return (
     <FieldContext value={{ id, labelId: `${id}-label`, describedBy, invalid: Boolean(error), required }}>
       <div className="min-w-0">
-        <div className="mb-2 flex items-center justify-between gap-3">
+        <div className={hideLabel ? 'sr-only' : 'mb-2 flex items-center justify-between gap-3'}>
           <label id={`${id}-label`} htmlFor={id} className="block text-sm font-bold">
             {label}
             {required && (
@@ -735,6 +746,9 @@ const statusLooks: Record<string, string> = {
   editing: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
   shot: 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-100',
   planned: grey,
+  created: green,
+  updated: 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-100',
+  deleted: 'bg-brand-100 text-brand-800 dark:bg-brand-950 dark:text-brand-200',
   cancelled: grey,
 }
 

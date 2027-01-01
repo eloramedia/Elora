@@ -6,10 +6,5 @@ import { thisMonth } from '../lib/format.ts'
 export default function Dashboard() {
   const { profile } = useAuth()
   const firstName = profile?.full_name?.trim().split(/\s+/)[0]
-  return (
-    <PageHeader
-      title={firstName ? `Hello, ${firstName}` : 'Hello'}
-      subtitle={`This month: ${thisMonth()}`}
-    />
-  )
+  return <PageHeader title={firstName ? `Hello, ${firstName}` : 'Hello'} subtitle={`This month: ${thisMonth()}`} />
 }

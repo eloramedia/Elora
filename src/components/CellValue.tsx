@@ -11,7 +11,12 @@ const linkLook =
   'inline-flex min-h-11 items-center font-bold text-blue-700 underline-offset-4 hover:underline dark:text-blue-300'
 
 /** A field in words, or null when it is empty. Search looks through the same words. */
-export function cellText(field: Field, row: Row, lookups: Lookups, settings: Settings | null): string | null {
+export function cellText(
+  field: Pick<Field, 'name' | 'kind' | 'unit'>,
+  row: Row,
+  lookups: Lookups,
+  settings: Settings | null,
+): string | null {
   const value = row[field.name]
   if (value === null || value === undefined || value === '') return null
   switch (field.kind) {

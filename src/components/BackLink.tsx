@@ -1,0 +1,28 @@
+import { ArrowLeft } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+
+/** A round arrow on phones, with room for a button beside it, and a worded link on computers. */
+export default function BackLink({ to, label, children }: { to: string; label: string; children?: ReactNode }) {
+  return (
+    <>
+      <div className="mb-5 flex min-h-12 items-center justify-between gap-3 md:hidden print:hidden">
+        <Link
+          to={to}
+          aria-label={label}
+          className="inline-flex size-11 items-center justify-center rounded-full ring-1 ring-blue-100 ring-inset dark:ring-blue-900"
+        >
+          <ArrowLeft aria-hidden className="size-5" />
+        </Link>
+        {children}
+      </div>
+      <Link
+        to={to}
+        className="mb-1 hidden min-h-11 items-center gap-2 text-sm font-bold text-blue-700 md:inline-flex dark:text-blue-300 print:hidden"
+      >
+        <ArrowLeft aria-hidden className="size-4" />
+        {label}
+      </Link>
+    </>
+  )
+}

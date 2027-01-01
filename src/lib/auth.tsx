@@ -25,6 +25,8 @@ export interface Auth {
   retry: () => void
   /** Saves the person's own name. Gives back a message if it failed. */
   saveName: (name: string) => Promise<string | null>
+  /** Loads the profile and the currency again, after a change. */
+  reload: () => Promise<void>
   /** Gives back a message if logging out failed. */
   logOut: () => Promise<string | null>
 }
@@ -120,6 +122,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (data.length === 0) return NO_PERMISSION
       await refresh(userId)
       return null
+    },
+    reload: async () => {
+      if (userId) await refresh(userId)
     },
     logOut: async () => {
       const { error: problem } = await supabase().auth.signOut()

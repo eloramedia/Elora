@@ -6,6 +6,9 @@ import Message from './components/Message.tsx'
 import { Button, ErrorBox, Loading } from './components/ui.tsx'
 import { AuthProvider, useAuth } from './lib/auth.tsx'
 import { canOpen, menu } from './lib/menu.ts'
+import Account from './pages/Account.tsx'
+import ActivityLog from './pages/ActivityLog.tsx'
+import Admin from './pages/Admin.tsx'
 import ComingLater from './pages/ComingLater.tsx'
 import Dashboard from './pages/Dashboard.tsx'
 import Entries from './pages/Entries.tsx'
@@ -93,11 +96,19 @@ function Pages() {
           path="/admin"
           element={
             <Only path="/admin">
-              <ComingLater title="Admin" stage={4} />
+              <Admin />
             </Only>
           }
         />
-        <Route path="/account" element={<ComingLater title="My account" stage={4} />} />
+        <Route
+          path="/admin/activity"
+          element={
+            <Only path="/admin">
+              <ActivityLog />
+            </Only>
+          }
+        />
+        <Route path="/account" element={<Account />} />
         <Route path="/install" element={<ComingLater title="Install app" stage={7} />} />
         <Route path="/more" element={<More />} />
         <Route path="*" element={<NotFound />} />

@@ -4,9 +4,7 @@ import AuthScreen from '../components/AuthScreen.tsx'
 import { Button, ErrorBox, Field, Input, PasswordInput } from '../components/ui.tsx'
 import { useAuth } from '../lib/auth.tsx'
 import { emailLinkFailed, friendlyError, supabase } from '../lib/supabase.ts'
-
-// The owner chose 6 in place of the 10 in the spec. Supabase enforces the same number.
-const SHORTEST = 6
+import { SHORTEST_PASSWORD } from '../lib/types.ts'
 
 export default function SetPassword() {
   const { user, profile, needsPassword, saveName } = useAuth()
@@ -22,8 +20,8 @@ export default function SetPassword() {
     return (
       <AuthScreen title="This link no longer works">
         <ErrorBox>
-          This link has expired or was already used. Ask your admin for a new invite, or use Forgot password on the login
-          page.
+          This link has expired or was already used. Ask your admin for a new invite, or use Forgot password on the
+          login page.
         </ErrorBox>
         <Button className="w-full" onClick={() => navigate('/login', { replace: true })}>
           Go to login page
@@ -34,7 +32,7 @@ export default function SetPassword() {
 
   async function save(event: FormEvent) {
     event.preventDefault()
-    if (password.length < SHORTEST) return setError(`Use at least ${SHORTEST} characters.`)
+    if (password.length < SHORTEST_PASSWORD) return setError(`Use at least ${SHORTEST_PASSWORD} characters.`)
     if (password !== repeat) return setError("The two passwords don't match.")
     setBusy(true)
     setError(null)
@@ -67,7 +65,7 @@ export default function SetPassword() {
             />
           </Field>
         )}
-        <Field label="New password" hint={`At least ${SHORTEST} characters`}>
+        <Field label="New password" hint={`At least ${SHORTEST_PASSWORD} characters`}>
           <PasswordInput
             required
             autoComplete="new-password"

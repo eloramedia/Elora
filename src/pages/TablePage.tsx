@@ -1,7 +1,8 @@
 import { addMonths, format } from 'date-fns'
-import { ArrowLeft, ChevronLeft, ChevronRight, ExternalLink, Eye, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ExternalLink, Eye, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import BackLink from '../components/BackLink.tsx'
 import CellValue, { cellText } from '../components/CellValue.tsx'
 import RowForm from '../components/RowForm.tsx'
 import {
@@ -273,28 +274,14 @@ function EntryList({ table, profile }: { table: EntryTable; profile: Profile }) 
 
   return (
     <>
-      <div className="flex min-h-12 items-center justify-between gap-3 md:hidden">
-        <Link
-          to="/entries"
-          aria-label="All entries"
-          className="inline-flex size-11 items-center justify-center rounded-full ring-1 ring-blue-100 ring-inset dark:ring-blue-900"
-        >
-          <ArrowLeft aria-hidden className="size-5" />
-        </Link>
-        {mayAdd && (
-          <Button variant="soft" icon={plus} onClick={startAdding} className="px-4! text-sm!">
-            {addLabel}
-          </Button>
-        )}
-      </div>
       <div>
-        <Link
-          to="/entries"
-          className="mb-1 hidden min-h-11 items-center gap-2 text-sm font-bold text-blue-700 md:inline-flex dark:text-blue-300"
-        >
-          <ArrowLeft aria-hidden className="size-4" />
-          All entries
-        </Link>
+        <BackLink to="/entries" label="All entries">
+          {mayAdd && (
+            <Button variant="soft" icon={plus} onClick={startAdding} className="px-4! text-sm!">
+              {addLabel}
+            </Button>
+          )}
+        </BackLink>
         <PageHeader
           title={table.title}
           subtitle={table.description}

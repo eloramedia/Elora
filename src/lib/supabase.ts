@@ -41,6 +41,25 @@ const messagesByCode: Record<string, string> = {
   weak_password: 'That password is too easy to guess. Choose a longer one.',
 }
 
+const INVITES_NOT_READY = 'The invite service is not set up yet. Deploy the manage-team Edge Function in Supabase.'
+
+type TeamAction =
+  | { action: 'invite'; email: string; full_name: string; role: string }
+  | { action: 'resend' | 'remove' | 'restore'; user_id: string }
+
+/** Asks the manage-team function to do something. Gives back a message if that failed. */
+export async function manageTeam(body: TeamAction): Promise<string | null> {
+  const { error } = await supabase().functions.invoke('manage-team', { body })
+  if (!error) return null
+  if (!navigator.onLine) return NO_CONNECTION
+  const answer = (error as { context?: unknown }).context
+  if (answer instanceof Response) {
+    const { error: message } = (await answer.json().catch(() => ({}))) as { error?: string }
+    if (message) return /rate limit/i.test(message) ? TOO_MANY : message
+  }
+  return INVITES_NOT_READY
+}
+
 /** Turns any error from Supabase or the browser into one plain sentence. */
 export function friendlyError(error: unknown): string {
   const { code, status, name, message } = (error ?? {}) as {
