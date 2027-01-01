@@ -1,12 +1,14 @@
-import { Ellipsis, LogOut, Moon, Plus } from 'lucide-react'
+import { Bell, Ellipsis, LogOut, Moon, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { AlertsProvider, useAlerts } from '../lib/alerts.tsx'
 import { useAuth } from '../lib/auth.tsx'
 import { canOpen, menu } from '../lib/menu.ts'
 import { LookupsProvider } from '../lib/lookups.tsx'
 import { canAdd, findTable, tables } from '../lib/tables.ts'
 import { setTheme, useTheme } from '../lib/theme.ts'
 import type { Profile, Role } from '../lib/types.ts'
+import AlertToast from './AlertToast.tsx'
 import { ErrorBox, IconButton, Notice, Switch } from './ui.tsx'
 
 function Brand({ tagline = false }: { tagline?: boolean }) {
@@ -25,6 +27,34 @@ function Brand({ tagline = false }: { tagline?: boolean }) {
 
 const sideLook =
   'flex min-h-11.5 w-full items-center gap-3 rounded-full px-4 text-sm font-semibold text-navy/85 transition-colors hover:bg-blue-100 dark:text-blue-100 dark:hover:bg-blue-900'
+
+/** How many alerts are waiting. */
+function UnreadCount({ className }: { className: string }) {
+  const { unread } = useAlerts()
+  if (unread === 0) return null
+  return (
+    <span
+      aria-hidden
+      className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-extrabold tabular-nums ${className}`}
+    >
+      {unread > 9 ? '9+' : unread}
+    </span>
+  )
+}
+
+function PhoneBell() {
+  const { unread } = useAlerts()
+  return (
+    <Link
+      to="/notifications"
+      aria-label={unread > 0 ? `Notifications, ${unread} not read yet` : 'Notifications'}
+      className="relative inline-flex size-11 items-center justify-center rounded-full ring-1 ring-blue-100 ring-inset dark:ring-blue-900"
+    >
+      <Bell aria-hidden className="size-5" />
+      <UnreadCount className="absolute -top-1 -right-1 bg-brand-600 text-white" />
+    </Link>
+  )
+}
 
 function SideMenu({ profile, onLogOut }: { profile: Profile; onLogOut: () => void }) {
   const theme = useTheme()
@@ -48,6 +78,9 @@ function SideMenu({ profile, onLogOut }: { profile: Profile; onLogOut: () => voi
             >
               <Icon aria-hidden className="size-5 shrink-0" />
               {label}
+              {path === '/notifications' && (
+                <UnreadCount className="ml-auto bg-white text-brand-700 ring-1 ring-brand-600" />
+              )}
             </NavLink>
           ))}
       </nav>
@@ -131,26 +164,32 @@ export default function Layout({ profile }: { profile: Profile }) {
   const [error, setError] = useState<string | null>(null)
   const onLogOut = async () => setError(await logOut())
   return (
-    <div className="lg:pl-64 print:p-0!">
-      <SideMenu profile={profile} onLogOut={onLogOut} />
-      <header className="print:hidden flex items-center justify-between gap-3 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] lg:hidden">
-        <Brand />
-        <IconButton label="Log out" onClick={onLogOut}>
-          <LogOut aria-hidden className="size-5" />
-        </IconButton>
-      </header>
-      <main className="print:max-w-none print:p-0! mx-auto max-w-7xl space-y-6 px-5 pt-6 pb-32 lg:px-10 lg:pt-9 lg:pb-12">
-        {error && <ErrorBox>{error}</ErrorBox>}
-        {profile.role === 'viewer' && (
-          <div className="print:hidden">
-            <Notice info>You have view-only access. Ask an admin if you need to add entries.</Notice>
+    <AlertsProvider>
+      <div className="lg:pl-64 print:p-0!">
+        <AlertToast />
+        <SideMenu profile={profile} onLogOut={onLogOut} />
+        <header className="print:hidden flex items-center justify-between gap-3 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] lg:hidden">
+          <Brand />
+          <div className="flex gap-2">
+            <PhoneBell />
+            <IconButton label="Log out" onClick={onLogOut}>
+              <LogOut aria-hidden className="size-5" />
+            </IconButton>
           </div>
-        )}
-        <LookupsProvider>
-          <Outlet />
-        </LookupsProvider>
-      </main>
-      <PhoneBar role={profile.role} />
-    </div>
+        </header>
+        <main className="print:max-w-none print:p-0! mx-auto max-w-7xl space-y-6 px-5 pt-6 pb-32 lg:px-10 lg:pt-9 lg:pb-12">
+          {error && <ErrorBox>{error}</ErrorBox>}
+          {profile.role === 'viewer' && (
+            <div className="print:hidden">
+              <Notice info>You have view-only access. Ask an admin if you need to add entries.</Notice>
+            </div>
+          )}
+          <LookupsProvider>
+            <Outlet />
+          </LookupsProvider>
+        </main>
+        <PhoneBar role={profile.role} />
+      </div>
+    </AlertsProvider>
   )
 }

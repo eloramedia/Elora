@@ -23,6 +23,7 @@ import Login from './pages/Login.tsx'
 import More from './pages/More.tsx'
 import NoAccess from './pages/NoAccess.tsx'
 import NotFound from './pages/NotFound.tsx'
+import Notifications from './pages/Notifications.tsx'
 import Profit from './pages/Profit.tsx'
 import Reports from './pages/Reports.tsx'
 import SetPassword from './pages/SetPassword.tsx'
@@ -83,6 +84,7 @@ function Pages() {
         <Route path="/entries" element={<Entries />} />
         <Route path="/entries/:table" element={<TablePage />} />
         <Route path="/get-started" element={<GetStarted />} />
+        <Route path="/notifications" element={<Notifications />} />
         <Route path="/reports" element={<Reports />} />
         <Route
           path="/create-report"
