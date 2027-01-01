@@ -33,6 +33,9 @@ export const emailLink = readEmailLink()
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined
 
+/** The address of the database and its functions. It is not a secret. */
+export const supabaseUrl = url ?? ''
+
 export const keysMissing = !url || !key
 export const KEYS_MISSING_MESSAGE = 'Supabase keys are missing. Check your settings and restart the app.'
 

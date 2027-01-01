@@ -9,6 +9,7 @@ A private web app where Elora Media's team records events, videos, costs and tea
 - `supabase/functions/manage-team`: invites, and removing or restoring access.
 - `supabase/functions/weekly-report`: the Monday email. It uses the app's own sums, so run `npm run pack:weekly-report` after changing those files and upload `dist-functions/weekly-report.js`.
 - `supabase/functions/send-push`: sends alerts to phones and computers. Deploy it with Verify JWT off, after `sql/006_notifications.sql` and before `sql/007_push.sql`.
+- `supabase/functions/sheet-record`: gives the admin's Google Sheet its rows. Deploy it with Verify JWT off, after `sql/009_google_sheet.sql`.
 
 ## Commands
 

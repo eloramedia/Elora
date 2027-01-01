@@ -19,6 +19,7 @@ import Entries from './pages/Entries.tsx'
 import EventDetail from './pages/EventDetail.tsx'
 import ImportCsv from './pages/ImportCsv.tsx'
 import GetStarted from './pages/GetStarted.tsx'
+import GoogleSheet from './pages/GoogleSheet.tsx'
 import Install from './pages/Install.tsx'
 import Login from './pages/Login.tsx'
 import More from './pages/More.tsx'
@@ -160,6 +161,14 @@ function Pages() {
           element={
             <Only path="/admin">
               <ChartsLink />
+            </Only>
+          }
+        />
+        <Route
+          path="/admin/google-sheet"
+          element={
+            <Only path="/admin">
+              <GoogleSheet />
             </Only>
           }
         />

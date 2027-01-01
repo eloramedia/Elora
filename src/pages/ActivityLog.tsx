@@ -62,6 +62,7 @@ const sections: Record<string, Section> = {
       { name: 'link', label: 'Link', kind: 'text' },
     ],
   },
+  sheet_link: { title: 'Google Sheet', fields: [{ name: 'link', label: 'Key', kind: 'text' }] },
   settings: {
     title: 'Settings',
     fields: [
